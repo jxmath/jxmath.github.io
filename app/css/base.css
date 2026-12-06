@@ -1,0 +1,424 @@
+/* Base layer: tokens, type, page background, form controls, load cover.
+   Order of the stack on every page: gradient (behind) -> graph paper -> particles -> content. */
+
+:root {
+    --font-display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
+    --font-ui: "Instrument Sans", system-ui, sans-serif;
+    --r-s: 10px;
+    --r-m: 14px;
+    --r-l: 24px;
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --bar-h: 68px;
+}
+
+/* ---------- document ---------- */
+
+html {
+    background: var(--bg);
+    scrollbar-color: var(--line) transparent;
+    scrollbar-width: thin;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+a {
+    color: inherit;
+}
+
+::selection {
+    background: var(--accent-soft);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border: 3px solid transparent;
+    border-radius: var(--radius-pill);
+    background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+    border: 3px solid transparent;
+    background-clip: padding-box;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+    margin: 0;
+}
+
+h1,
+h2 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-stretch: 85%;
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+/* inline svg icons come from images/icons.svg */
+.i {
+    flex: none;
+    width: 1.25em;
+    height: 1.25em;
+}
+
+/* ---------- background layers ---------- */
+
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--bg-grad);
+}
+
+/* graph paper: a fine 32px grid with a stronger line every 160px */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+    background-position: -1px -1px;
+    -webkit-mask-image: radial-gradient(ellipse 110% 90% at 50% 25%, #000 25%, transparent 100%);
+    mask-image: radial-gradient(ellipse 110% 90% at 50% 25%, #000 25%, transparent 100%);
+}
+
+html[data-grid="off"] body::before,
+body.browser-page::before {
+    display: none;
+}
+
+html[data-fx="off"] #fx {
+    display: none;
+}
+
+.topbar,
+.page,
+.footer {
+    position: relative;
+    z-index: 1;
+}
+
+/* ---------- controls ---------- */
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: 0.92rem;
+    font-weight: 500;
+    background: var(--surface-2);
+    border: var(--border);
+    border-radius: var(--r-s);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+button:hover {
+    border-color: var(--accent-line);
+}
+
+button.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+button.primary {
+    color: var(--on-accent);
+    font-weight: 600;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+button.primary:hover {
+    filter: brightness(1.08);
+}
+
+input[type="text"],
+select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 14px;
+    font-size: 0.95rem;
+    background: var(--surface-2);
+    border: var(--border);
+    border-radius: var(--r-s);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="text"]:focus,
+select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+select option {
+    background: var(--surface);
+}
+
+/* a two-option switch, e.g. on / off */
+.seg {
+    display: inline-flex;
+    flex: none;
+    padding: 3px;
+    gap: 2px;
+    background: var(--surface-2);
+    border: var(--border);
+    border-radius: 12px;
+}
+
+.seg button {
+    min-height: 32px;
+    padding: 0 16px;
+    background: transparent;
+    border-color: transparent;
+    border-radius: 9px;
+}
+
+.seg button:hover {
+    background: var(--hover);
+}
+
+.seg button.active {
+    color: var(--on-accent);
+    font-weight: 600;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+/* the search field shared by home and games: reads like the start of an equation */
+.finder {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 60px;
+    padding: 0 14px 0 20px;
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+    border: var(--border);
+    border-radius: 16px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.finder:hover {
+    border-color: var(--accent-line);
+}
+
+.finder:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.finder-label {
+    flex: none;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    user-select: none;
+}
+
+.finder input {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+    font-size: 1.05rem;
+    background: none;
+    border: 0;
+    border-radius: 0;
+}
+
+.finder input:focus {
+    box-shadow: none;
+}
+
+.finder-hint {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    border: var(--border);
+    border-radius: 8px;
+    user-select: none;
+}
+
+.finder-hint .i {
+    width: 14px;
+    height: 14px;
+}
+
+/* ---------- load cover ---------- */
+
+html::before,
+html::after {
+    content: "";
+    position: fixed;
+    z-index: 10000;
+}
+
+html::before {
+    inset: 0;
+    background: var(--bg);
+    opacity: 1;
+    transition: opacity 0.2s ease, visibility 0s linear 0s;
+    animation: cover-out 0.25s ease 2.5s forwards;
+}
+
+html::after {
+    top: calc(50% - 20px);
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    border: 3px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite, cover-out 0.25s ease 2.5s forwards;
+    z-index: 10001;
+}
+
+html.page-ready::before,
+html.page-ready::after {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+html.page-ready::after {
+    animation-play-state: paused;
+}
+
+/* failsafe: lifts the load cover even if page-loader.js never runs */
+@keyframes cover-out {
+    to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.loader {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.loader.plain {
+    position: relative;
+    min-height: 160px;
+    background: none;
+}
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+/* ---------- custom cursor ----------
+   Set once on <body> and inherited. Forcing it on every element with !important made hover choppy. */
+
+.custom-cursor {
+    cursor: url("../images/cursors/cursor.png") 1 1, default;
+}
+
+.custom-cursor a,
+.custom-cursor button,
+.custom-cursor select,
+.custom-cursor label,
+.custom-cursor summary,
+.custom-cursor [role="button"],
+.custom-cursor .g-container,
+.custom-cursor .browser-tab,
+.custom-cursor .key-input {
+    cursor: url("../images/cursors/pointer.png") 18 2, pointer;
+}
+
+.custom-cursor input[type="text"],
+.custom-cursor textarea,
+.custom-cursor [contenteditable="true"] {
+    cursor: url("../images/cursors/type.png") 18 18, text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

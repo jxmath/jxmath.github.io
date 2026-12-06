@@ -1,0 +1,16 @@
+/* Self-hosted so the site never depends on a third-party font host (school filters love to block those). */
+
+@font-face {
+    font-family: "Bricolage Grotesque";
+    src: url("../fonts/bricolage.woff2") format("woff2");
+    font-weight: 200 800;
+    font-stretch: 75% 100%;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Instrument Sans";
+    src: url("../fonts/instrument.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+}

@@ -1,0 +1,160 @@
+/* ---------- themes ----------
+   Every theme sets the same eight color tokens. Everything else derives from them.
+   --particle is white on dark themes and a dark tone on light ones, where white would vanish.
+   The bare [data-theme] selector lets the settings previews show a theme in place. */
+
+:root,
+[data-theme] {
+    --particle: #ffffff;
+    --shade: #000000;
+    --shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+}
+
+:root,
+[data-theme="violet"] {
+    --bg: #2b2142;
+    --surface: #352a52;
+    --surface-2: #41346a;
+    --line: #55467f;
+    --text: #f4f0ff;
+    --muted: #c0b5e0;
+    --accent: #b79cff;
+    --on-accent: #1c1236;
+}
+
+[data-theme="midnight"] {
+    --bg: #1d2c4d;
+    --surface: #263a5e;
+    --surface-2: #2f4770;
+    --line: #42598b;
+    --text: #eef3ff;
+    --muted: #a9bbdf;
+    --accent: #82b3ff;
+    --on-accent: #0c1c3d;
+}
+
+[data-theme="ocean"] {
+    --bg: #134650;
+    --surface: #1b5560;
+    --surface-2: #246572;
+    --line: #347f8d;
+    --text: #ebfbfc;
+    --muted: #b4e0e5;
+    --accent: #5eead4;
+    --on-accent: #06302b;
+}
+
+[data-theme="forest"] {
+    --bg: #203d2e;
+    --surface: #2a4d3a;
+    --surface-2: #335d47;
+    --line: #467a5c;
+    --text: #f0faf3;
+    --muted: #abd3b8;
+    --accent: #86efac;
+    --on-accent: #0c2b17;
+}
+
+[data-theme="rose"] {
+    --bg: #45222f;
+    --surface: #542c3d;
+    --surface-2: #63354b;
+    --line: #80485f;
+    --text: #fff0f5;
+    --muted: #e5b3c7;
+    --accent: #ff8fb3;
+    --on-accent: #3a0a1c;
+}
+
+[data-theme="ember"] {
+    --bg: #3f2916;
+    --surface: #4e341d;
+    --surface-2: #5d3f25;
+    --line: #7b5a32;
+    --text: #fff5e8;
+    --muted: #e0bd92;
+    --accent: #ffae5c;
+    --on-accent: #3a1e04;
+}
+
+[data-theme="crimson"] {
+    --bg: #401b24;
+    --surface: #50232d;
+    --surface-2: #602b37;
+    --line: #7e3d4b;
+    --text: #fff0f2;
+    --muted: #e6b0ba;
+    --accent: #ff6379;
+    --on-accent: #3d0610;
+}
+
+[data-theme="slate"] {
+    --bg: #2c2f36;
+    --surface: #363a42;
+    --surface-2: #41454e;
+    --line: #545a65;
+    --text: #f2f3f5;
+    --muted: #adb2bc;
+    --accent: #e8eaee;
+    --on-accent: #15171b;
+}
+
+[data-theme="lavender"] {
+    --bg: #eee9ff;
+    --surface: #ffffff;
+    --surface-2: #e2dbfa;
+    --line: #cfc5f2;
+    --text: #201a35;
+    --muted: #665c88;
+    --accent: #6d4cf0;
+    --on-accent: #ffffff;
+    --particle: #4a3f78;
+    --shadow: 0 4px 16px rgba(40, 40, 70, 0.1);
+    --shade: var(--accent);
+    color-scheme: light;
+}
+
+[data-theme="paper"] {
+    --bg: #f3efe7;
+    --surface: #fbf9f4;
+    --surface-2: #ede8dd;
+    --line: #dcd5c6;
+    --text: #1d1b17;
+    --muted: #6b6456;
+    --accent: #5b49d6;
+    --on-accent: #ffffff;
+    --particle: #3a3550;
+    --shadow: 0 4px 16px rgba(40, 40, 70, 0.1);
+    --shade: var(--accent);
+    color-scheme: light;
+}
+
+[data-theme="frost"] {
+    --bg: #e9f0f9;
+    --surface: #ffffff;
+    --surface-2: #dde7f4;
+    --line: #c9d6e8;
+    --text: #151b26;
+    --muted: #586579;
+    --accent: #2461e0;
+    --on-accent: #ffffff;
+    --particle: #2c3e5c;
+    --shadow: 0 4px 16px rgba(40, 40, 70, 0.1);
+    --shade: var(--accent);
+    color-scheme: light;
+}
+
+:root {
+    --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+    --accent-line: color-mix(in srgb, var(--accent) 55%, transparent);
+    --hover: color-mix(in srgb, var(--text) 9%, transparent);
+    --grid: color-mix(in srgb, var(--text) 4%, transparent);
+    --grid-major: color-mix(in srgb, var(--text) 8%, transparent);
+    --bg-grad:
+        radial-gradient(1100px 640px at 50% -12%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
+        linear-gradient(165deg, color-mix(in srgb, var(--bg) 86%, var(--accent)) 0%, var(--bg) 48%, color-mix(in srgb, var(--bg) 76%, var(--shade)) 100%);
+    --radius-pill: 999px;
+    --radius-box: 20px;
+    --border: 1px solid var(--line);
+    color-scheme: dark;
+}

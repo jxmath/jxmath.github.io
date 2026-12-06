@@ -1,0 +1,140 @@
+/* Home: the wordmark, a live plot of f(x), the finder, and three ways in. */
+
+.hero {
+    padding-top: clamp(28px, 7vh, 84px);
+}
+
+.title {
+    font-size: clamp(3.6rem, 14vw, 10.5rem);
+    font-weight: 800;
+    font-stretch: 75%;
+    letter-spacing: -0.04em;
+    line-height: 0.84;
+}
+
+.hero-note {
+    margin-top: 18px;
+    font-size: 1.05rem;
+    color: var(--muted);
+}
+
+/* the graph: axes, a flowing curve, and a point that follows the cursor */
+.plot {
+    position: relative;
+    height: clamp(150px, 24vh, 240px);
+    margin: clamp(18px, 3vh, 32px) 0 clamp(16px, 2.5vh, 26px);
+}
+
+.plot canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.launch {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    padding: 30px 0 clamp(32px, 6vh, 64px);
+}
+
+.tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    min-height: 156px;
+    padding: 20px;
+    color: var(--text);
+    text-decoration: none;
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+    border: var(--border);
+    transition: transform 0.2s var(--ease), border-color 0.2s ease;
+}
+
+.tile:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent-line);
+}
+
+.tile .i {
+    width: 26px;
+    height: 26px;
+}
+
+.tile-name {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-stretch: 85%;
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+.tile-desc {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.88rem;
+    color: var(--muted);
+}
+
+/* radius steps down with importance: one primary, one secondary, one utility */
+.tile-games {
+    grid-column: span 3;
+    min-height: 196px;
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
+    border-radius: var(--r-l);
+}
+
+.tile-games .tile-desc {
+    color: color-mix(in srgb, var(--on-accent) 72%, transparent);
+}
+
+.tile-games:hover {
+    border-color: var(--accent);
+}
+
+.tile-games .i {
+    width: 34px;
+    height: 34px;
+}
+
+.tile-chat {
+    grid-column: span 2;
+    border-radius: 18px;
+}
+
+.tile-settings {
+    grid-column: span 1;
+    border-radius: var(--r-m);
+}
+
+.tile-settings .tile-name {
+    font-size: 1.2rem;
+}
+
+@media (max-width: 760px) {
+    .launch {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tile-games {
+        grid-column: span 2;
+        min-height: 150px;
+    }
+
+    .tile-chat,
+    .tile-settings {
+        grid-column: span 1;
+        min-height: 130px;
+    }
+
+    .finder-hint {
+        display: none;
+    }
+}

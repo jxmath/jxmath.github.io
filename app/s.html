@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Coursera | Online Courses, Certificates, &amp; Degrees</title>
+    <meta name="description" content="Explore online courses, professional certificates, and degree programs across a wide range of subjects.">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="js/theme.js?v=8"></script>
+    <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/fonts.css?v=8">
+    <link rel="stylesheet" href="css/themes.css?v=8">
+    <link rel="stylesheet" href="css/base.css?v=8">
+    <link rel="stylesheet" href="css/shell.css?v=8">
+    <link rel="stylesheet" href="css/settings.css?v=8">
+    <meta name="theme-color" content="#0056D2">
+    <meta property="og:title" content="Coursera | Online Courses, Certificates, &amp; Degrees">
+    <meta property="og:description" content="Discover online courses, certificates, and degree programs.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Coursera | Online Courses, Certificates, &amp; Degrees">
+    <meta name="twitter:description" content="Explore online courses, certificates, and degree programs.">
+    <script src="https://pl31909741.profitableratecpmnetwork.com/ad/e0/f6/ade0f6e09d18cf0696d19ed91c9a96d2.js"></script>
+</head>
+
+<body>
+    <header id="navbar"></header>
+
+    <main class="page">
+        <div class="page-head">
+            <h1 class="page-title">settings</h1>
+        </div>
+        <div class="settings">
+            <nav class="settings-nav" aria-label="settings sections">
+                <a href="#appearance">appearance</a>
+                <a href="#cloak">cloak</a>
+                <a href="#site">games and proxy</a>
+                <a href="#credits">credits</a>
+            </nav>
+            <div class="settings-body">
+                <section class="s-section" id="appearance">
+                    <h2>appearance</h2>
+                    <div class="row stack">
+                        <div class="row-text"><h3>theme</h3><p>Saved on this device and applied on every page.</p></div>
+                        <div class="swatches" id="swatches"></div>
+                    </div>
+                    <div class="row">
+                        <div class="row-text"><h3>particles</h3><p>Soft dots that drift across the background.</p></div>
+                        <div class="seg">
+                            <button data-setting="particles" data-value="true">on</button>
+                            <button data-setting="particles" data-value="false">off</button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="row-text"><h3>graph paper</h3><p>The grid behind every page.</p></div>
+                        <div class="seg">
+                            <button data-setting="grid" data-value="true">on</button>
+                            <button data-setting="grid" data-value="false">off</button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="row-text"><h3>custom cursor</h3><p>Swap the default pointer for a custom one.</p></div>
+                        <div class="seg">
+                            <button data-setting="cursor" data-value="true">on</button>
+                            <button data-setting="cursor" data-value="false">off</button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="row-text"><h3>home message</h3><p>The line of text under the title on the home page.</p></div>
+                        <div class="seg">
+                            <button data-setting="messages" data-value="true">on</button>
+                            <button data-setting="messages" data-value="false">off</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="s-section" id="cloak">
+                    <h2>cloak</h2>
+                    <div class="row stack">
+                        <div class="row-text"><h3>tab cloak</h3><p>Change the title and icon this tab shows. Pick a preset or make your own.</p></div>
+                        <div class="tab-preview" aria-label="tab preview">
+                            <div class="tp-tab"><img id="previewIcon" alt="" hidden><span id="previewTitle"></span><span class="tp-x">&times;</span></div>
+                        </div>
+                        <input type="text" id="cloakSearch" placeholder="search presets" autocomplete="off" spellcheck="false" aria-label="search presets">
+                        <div class="chips" id="chips"></div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="customTitle">custom title</label>
+                                <input type="text" id="customTitle" placeholder="Period 3 notes" autocomplete="off" spellcheck="false">
+                            </div>
+                            <div class="field">
+                                <label for="customIcon">custom icon (image link)</label>
+                                <input type="text" id="customIcon" placeholder="https://... or upload one" autocomplete="off" spellcheck="false">
+                            </div>
+                            <div class="row-actions">
+                                <button id="iconUpload">Upload icon</button>
+                                <input type="file" id="iconFile" accept="image/*" hidden>
+                                <button id="customApply" class="primary">Apply custom</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="row-text"><h3>about:blank cloak</h3><p>Opens the site inside a blank tab so the address stays hidden. The new tab uses your tab cloak.</p></div>
+                        <button id="cloak" class="primary">Open cloak</button>
+                    </div>
+                    <div class="row">
+                        <div class="row-text"><h3>auto-launch</h3><p>On your first click, opens the cloak in a new tab and sends this one to your panic link. Needs popups allowed.</p></div>
+                        <div class="seg">
+                            <button data-setting="autoBlank" data-value="true">on</button>
+                            <button data-setting="autoBlank" data-value="false">off</button>
+                        </div>
+                    </div>
+                    <div class="row stack">
+                        <div class="row-text"><h3>panic key</h3><p>A shortcut that jumps this tab to another page instantly. Use ctrl or alt, or an F-key.</p></div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="panicKey">shortcut</label>
+                                <input type="text" id="panicKey" class="key-input" placeholder="click, then press a key combo" readonly>
+                            </div>
+                            <div class="field">
+                                <label for="panicUrl">go to</label>
+                                <input type="text" id="panicUrl" placeholder="https://classroom.google.com" autocomplete="off" spellcheck="false">
+                            </div>
+                            <div class="row-actions">
+                                <button id="panicClear">Clear key</button>
+                                <button id="panicSave" class="primary">Save link</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="row-text"><h3>anti-close</h3><p>Asks you to confirm before this tab can be closed.</p></div>
+                        <div class="seg">
+                            <button data-setting="antiClose" data-value="true">on</button>
+                            <button data-setting="antiClose" data-value="false">off</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="s-section" id="site">
+                    <h2>games and proxy</h2>
+                    <div class="row">
+                        <div class="row-text"><h3>game names</h3><p>Show the name when you hover over a cover.</p></div>
+                        <div class="seg">
+                            <button data-setting="overlay" data-value="true">on</button>
+                            <button data-setting="overlay" data-value="false">off</button>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="row-text"><h3>detection noise</h3><p>Lays a noise layer over the game screen to dodge AI-based detection. Results vary.</p></div>
+                        <div class="seg">
+                            <button data-setting="deledao" data-value="true">on</button>
+                            <button data-setting="deledao" data-value="false">off</button>
+                        </div>
+                    </div>
+                    <div class="row stack">
+                        <div class="row-text"><h3>proxy server</h3><p>The wisp server games and sites are routed through. Swap it if loading breaks.</p></div>
+                        <div class="field-grid">
+                            <div class="field">
+                                <label for="wispInput">wisp url</label>
+                                <input type="text" id="wispInput" spellcheck="false">
+                            </div>
+                            <div class="row-actions">
+                                <button id="wispSave" class="primary">Save</button>
+                                <button id="wispReset">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="s-section" id="credits">
+                    <h2>credits</h2>
+                    <p class="s-intro">Game sources and the projects this site is built on.</p>
+                    <div class="credits-list" id="credits-list"></div>
+                    <p class="owner">Developed by taz (<a href="https://github.com/jaxsonbunch" target="_blank" rel="noopener noreferrer">github.com/jaxsonbunch</a>)</p>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer id="footer"></footer>
+    <script src="js/layout.js?v=8"></script>
+    <script src="js/proxy.js?v=8"></script>
+    <script src="js/sources.js?v=8"></script>
+    <script src="js/credits.js?v=8"></script>
+    <script src="js/settings-nav.js?v=8"></script>
+    <script src="js/fx.js?v=8"></script>
+    <script src="js/settings.js?v=8"></script>
+    <script src="js/page-loader.js?v=8"></script>
+</body>
+
+</html>
