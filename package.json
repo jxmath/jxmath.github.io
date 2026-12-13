@@ -1,0 +1,13 @@
+{
+  "name": "jxmath-shop",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "check": "node scripts/check.mjs",
+    "env": "node scripts/write-env.mjs"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}

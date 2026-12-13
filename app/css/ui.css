@@ -1,0 +1,532 @@
+/* Shared components: buttons, fields, search bars (with Lyra's search light), the loading cat, modals, toasts, ad slots. */
+
+/* ---------- buttons and fields ---------- */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 16px;
+    background: var(--surface-3);
+    border: 0;
+    border-radius: var(--radius-bar);
+    font-size: 0.9rem;
+    transition: background var(--motion-control) var(--motion-ease), transform var(--motion-control) var(--motion-ease);
+}
+
+.btn:hover {
+    background: color-mix(in srgb, var(--surface-3) 80%, var(--text));
+}
+
+.btn:active {
+    transform: scale(0.97);
+}
+
+.btn.primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 500;
+}
+
+.btn.primary:hover {
+    background: color-mix(in srgb, var(--accent) 88%, white);
+}
+
+.btn.danger {
+    color: var(--danger);
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.input {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 18px;
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-bar);
+    outline: none;
+    transition: border-color var(--motion-control) var(--motion-ease);
+}
+
+.input:focus {
+    background: var(--surface-3);
+}
+
+.input::placeholder {
+    color: var(--muted);
+}
+
+select.input {
+    appearance: none;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 18px;
+}
+
+select.input option {
+    background: var(--surface);
+}
+
+.switch {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 26px;
+    padding: 0;
+    background: var(--surface-3);
+    border: 0;
+    border-radius: var(--radius-bar);
+    transition: background-color var(--motion-control) var(--motion-ease);
+}
+
+.switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    background: var(--text);
+    border-radius: 50%;
+    transition: transform 0.2s var(--ease), background-color var(--motion-control) var(--motion-ease);
+}
+
+.switch[aria-checked="true"] {
+    background: var(--accent);
+}
+
+.switch[aria-checked="true"]::after {
+    background: var(--on-accent);
+    transform: translateX(20px);
+}
+
+.icon {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---------- search bar + Lyra's search light ---------- */
+
+.search-bar {
+    --bg-x: 0px;
+    --bg-y: 0px;
+    --glow-border: color-mix(in srgb, var(--accent) 80%, transparent);
+    --glow-bg: color-mix(in srgb, var(--accent) 15%, transparent);
+    --inset: var(--surface-2);
+    --inset-focus: var(--surface-2);
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border-radius: var(--radius-bar);
+}
+
+.search-bar .light,
+.search-bar .light-border {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-bar);
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+    transition: opacity var(--motion-reveal) var(--motion-ease);
+}
+
+.search-bar .light::before,
+.search-bar .light-border::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 300px;
+    height: 300px;
+    background-repeat: no-repeat;
+    background-size: 300px 300px;
+    transform: translate3d(var(--bg-x), var(--bg-y), 0);
+    will-change: transform;
+}
+
+.search-bar .light-border {
+    z-index: 1;
+}
+
+.search-bar .light-border::before {
+    background-image: radial-gradient(circle at center, var(--glow-border), transparent 60%);
+}
+
+.search-bar .light {
+    z-index: 10;
+}
+
+.search-bar .light::before {
+    background-image: radial-gradient(circle at center, var(--glow-bg), transparent 60%);
+}
+
+.search-bar .light-inset {
+    position: absolute;
+    inset: 0.8px;
+    z-index: 2;
+    border-radius: calc(var(--radius-bar) - 0.8px);
+    background: var(--inset);
+    transition: background var(--motion-control) var(--motion-ease);
+}
+
+.search-bar:focus-within .light-inset {
+    background: var(--inset-focus);
+}
+
+.search-bar > .icon,
+.search-bar > input,
+.search-bar > .bar-extra {
+    position: relative;
+    z-index: 3;
+}
+
+.search-bar > input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    outline: none;
+}
+
+.search-bar > input::placeholder {
+    color: var(--muted);
+}
+
+/* ---------- loading cat (Lyra's footer sprite) ---------- */
+
+.cat-status {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.cat {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    background: url("../images/oneko.gif") -64px 0 / 256px 128px no-repeat;
+    image-rendering: pixelated;
+    animation: onekoIdle var(--motion-idle) steps(1) infinite;
+}
+
+.cat-status.loading .cat {
+    animation: onekoGroom var(--motion-groom) steps(1) infinite;
+}
+
+.cat-text {
+    padding-bottom: 4px;
+    opacity: 0.85;
+}
+
+.cat-status.error .cat-text {
+    color: var(--danger);
+}
+
+@keyframes onekoIdle {
+    0%,
+    100% {
+        background-position: -64px 0;
+    }
+    50% {
+        background-position: -64px -32px;
+    }
+}
+
+@keyframes onekoGroom {
+    0% {
+        background-position: -96px -96px;
+    }
+    20% {
+        background-position: -96px -64px;
+    }
+    40% {
+        background-position: -160px 0;
+    }
+    60% {
+        background-position: -192px 0;
+    }
+    80% {
+        background-position: -224px 0;
+    }
+}
+
+/* ---------- modal + toast ---------- */
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(5, 6, 12, 0.6);
+    overscroll-behavior: contain;
+    animation: fade var(--motion-reveal) var(--motion-ease);
+}
+
+.modal {
+    position: relative;
+    width: min(420px, 100%);
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-l);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    animation: rise var(--motion-reveal) var(--ease);
+}
+
+.modal h2 {
+    margin: 0 0 16px;
+    font-size: 1.15rem;
+    font-weight: 500;
+}
+
+.modal label {
+    display: block;
+    margin: 12px 0 6px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.modal-message {
+    margin: 0;
+    color: var(--soft);
+}
+
+.form-error {
+    margin: 12px 0 0;
+    color: var(--danger);
+    font-size: 0.85rem;
+}
+
+.btn.danger-fill {
+    background: var(--danger);
+    color: var(--on-accent);
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 200;
+    transform: translateX(-50%);
+    padding: 10px 18px;
+    background: var(--surface-3);
+    border-radius: var(--r-s);
+    font-size: 0.88rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    animation: rise var(--motion-reveal) var(--ease);
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translate(var(--rise-x, 0), 10px) scale(0.98);
+    }
+}
+
+.toast {
+    --rise-x: -50%;
+}
+
+/* ---------- advertisement slots ---------- */
+/* Space is reserved from the configured size, so an ad filling in never moves anything. */
+
+.ad {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    margin: 16px auto;
+}
+
+.ad[data-state="off"] {
+    display: none;
+}
+
+.ad-label {
+    color: var(--muted);
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+}
+
+.ad-box {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    max-width: 100%;
+    min-height: var(--ad-h, 90px);
+    overflow: hidden;
+}
+
+.ad-box iframe {
+    display: block;
+    border: 0;
+    max-width: 100%;
+}
+
+/* skeleton placeholder: Lyra's sweeping shimmer over the card's own surface colour */
+.skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+}
+
+.skeleton::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(90deg, var(--surface) 0%, var(--surface-3) 50%, var(--surface) 100%);
+    transform: translate3d(100%, 0, 0);
+    animation: skeleton-transform 1s infinite linear;
+    will-change: transform;
+}
+
+@keyframes skeleton-transform {
+    to {
+        transform: translate3d(-100%, 0, 0);
+    }
+}
+
+/* page + section transitions */
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@keyframes slide-in {
+    from {
+        opacity: 0;
+        transform: translateX(18px);
+    }
+}
+
+body:not(.shell) > main {
+    animation: page-in 0.4s var(--ease) backwards;
+}
+
+/* blank loading screen: the cat grooms beside the text */
+.loader {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+}
+
+.loader-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--soft);
+    font-size: 1.15rem;
+}
+
+.loader-row .cat {
+    animation: onekoGroom var(--motion-groom) steps(1) infinite;
+}
+
+.loader.leaving {
+    opacity: 0;
+    transition: opacity 0.3s var(--motion-ease);
+    pointer-events: none;
+}
+
+/* suggestions under a search bar */
+.suggestions {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    padding: 6px;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    animation: rise var(--motion-control) var(--ease);
+}
+
+.suggestion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 14px;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-bar);
+    color: var(--text);
+    font-size: 0.95rem;
+    text-align: left;
+}
+
+.suggestion:hover,
+.suggestion.active {
+    background: var(--surface-3);
+}
+
+.suggestion .icon {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+}
+
+.suggestion .hint {
+    margin-left: auto;
+    max-width: 40%;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.suggestion-icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    border-radius: 3px;
+    object-fit: contain;
+}

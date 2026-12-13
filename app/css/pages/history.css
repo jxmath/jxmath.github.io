@@ -1,0 +1,114 @@
+.history {
+    position: relative;
+    z-index: 1;
+    width: min(860px, 100%);
+    margin: 0 auto;
+    padding: 20px 24px 40px;
+}
+
+.bar-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.bar-row .search-bar {
+    height: 48px;
+    padding: 0 20px;
+    gap: 12px;
+}
+
+/* the search bar takes what's left; the button keeps its words on one line */
+.bar-row .search-bar {
+    flex: 1;
+    min-width: 0;
+}
+
+.bar-row .btn {
+    flex: none;
+    height: 48px;
+    padding: 0 22px;
+    white-space: nowrap;
+}
+
+.bar-row .search-bar > .icon {
+    color: var(--soft);
+}
+
+.day {
+    margin: 26px 0 8px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: var(--r-s);
+}
+
+.entry:hover {
+    background: var(--surface);
+}
+
+.entry time {
+    flex: none;
+    width: 64px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.entry img,
+.entry .dot {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border-radius: 4px;
+    background: var(--surface-3);
+}
+
+.entry a {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-decoration: none;
+}
+
+.entry .host {
+    margin-left: 10px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.entry button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    color: var(--muted);
+    opacity: 0;
+}
+
+.entry:hover button,
+.entry button:focus-visible {
+    opacity: 1;
+}
+
+.entry button:hover {
+    background: var(--surface-3);
+    color: var(--danger);
+}
+
+.none {
+    padding: 70px 0;
+    color: var(--muted);
+    text-align: center;
+}

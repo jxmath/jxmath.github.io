@@ -1,0 +1,65 @@
+import { icon } from "../lib/icons.js";
+
+let current = null;
+
+function closeMenu() {
+    if (!current) return;
+    current.element.remove();
+    document.removeEventListener("pointerdown", current.outside, true);
+    document.removeEventListener("keydown", current.keys, true);
+    window.removeEventListener("blur", closeMenu);
+    current = null;
+}
+
+/**
+ * Pops a menu at `point` ({ x, y }) or under `anchor` (an element). Items are
+ * { label, icon, shortcut, run, disabled }, a "-" separator, or { node } for a custom row.
+ */
+export function showMenu(items, { point, anchor, align = "left" }) {
+    closeMenu();
+    const element = document.createElement("div");
+    element.className = "menu";
+    element.setAttribute("role", "menu");
+
+    for (const item of items) {
+        if (item === "-") { element.append(document.createElement("hr")); continue; }
+        if (item.node) { element.append(item.node); continue; }
+        const button = document.createElement("button");
+        button.setAttribute("role", "menuitem");
+        button.disabled = Boolean(item.disabled);
+        button.innerHTML = `${item.icon ? icon(item.icon) : '<span class="icon"></span>'}<span></span>${item.shortcut ? "<kbd></kbd>" : ""}`;
+        button.children[1].textContent = item.label;
+        if (item.shortcut) button.querySelector("kbd").textContent = item.shortcut;
+        button.addEventListener("click", () => { closeMenu(); item.run(); });
+        element.append(button);
+    }
+
+    document.body.append(element);
+    const { offsetWidth: width, offsetHeight: height } = element; // layout size, unaffected by the opening animation
+    let x = point?.x ?? 0;
+    let y = point?.y ?? 0;
+    if (anchor) {
+        const rect = anchor.getBoundingClientRect();
+        x = align === "right" ? rect.right - width : rect.left;
+        y = rect.bottom + 6;
+    }
+    element.style.left = `${Math.max(8, Math.min(x, innerWidth - width - 8))}px`;
+    element.style.top = `${Math.max(8, Math.min(y, innerHeight - height - 8))}px`;
+
+    const buttons = () => [...element.querySelectorAll("button:not(:disabled)")];
+    const keys = (event) => {
+        if (event.key === "Escape") { event.preventDefault(); closeMenu(); }
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const all = buttons();
+            const next = all.indexOf(document.activeElement) + (event.key === "ArrowDown" ? 1 : -1);
+            all[(next + all.length) % all.length]?.focus();
+        }
+    };
+    const outside = (event) => { if (!element.contains(event.target)) closeMenu(); };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", keys, true);
+    window.addEventListener("blur", closeMenu);
+    current = { element, outside, keys };
+    buttons()[0]?.focus({ preventScroll: true });
+}

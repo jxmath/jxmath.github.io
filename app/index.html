@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Coursera | Online Courses, Certificates, &amp; Degrees</title>
+    <meta name="description" content="Explore online courses, professional certificates, and degree programs across a wide range of subjects.">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0056D2">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+    <meta property="og:title" content="Coursera | Online Courses, Certificates, &amp; Degrees">
+    <meta property="og:description" content="Discover online courses, certificates, and degree programs.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Coursera | Online Courses, Certificates, &amp; Degrees">
+    <meta name="twitter:description" content="Explore online courses, certificates, and degree programs.">
+    <script src="js/boot.js"></script>
+    <script src="env.js"></script>
+    <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/scramjet/scramjet.js" as="script">
+    <link rel="preload" href="/controller/controller.api.js" as="script">
+    <link rel="modulepreload" href="/epoxy/index.mjs">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/ui.css">
+    <link rel="stylesheet" href="css/shell.css">
+</head>
+
+<body class="shell">
+    <div class="strip">
+        <div class="tabs" id="tabs" role="tablist" aria-label="tabs"></div>
+        <button class="tool" id="new-tab" aria-label="new tab"><svg class="icon"><use href="images/icons.svg#plus"/></svg></button>
+    </div>
+
+    <div class="toolbar">
+        <button class="tool" id="back" aria-label="back"><svg class="icon"><use href="images/icons.svg#back"/></svg></button>
+        <button class="tool" id="forward" aria-label="forward"><svg class="icon"><use href="images/icons.svg#forward"/></svg></button>
+        <button class="tool" id="reload" aria-label="reload"><svg class="icon"><use href="images/icons.svg#reload"/></svg></button>
+        <button class="tool" id="home" aria-label="home"><svg class="icon"><use href="images/icons.svg#home"/></svg></button>
+        <div class="search-bar address-bar">
+            <svg class="icon" id="security"><use href="images/icons.svg#lock"/></svg>
+            <input type="text" id="address" placeholder="search the web or enter a url" spellcheck="false" autocomplete="off" aria-label="address">
+            <button class="tool bar-extra" id="star" aria-label="bookmark this page"><svg class="icon"><use href="images/icons.svg#star"/></svg></button>
+        </div>
+        <button class="tool" id="more" aria-label="menu"><svg class="icon"><use href="images/icons.svg#more"/></svg></button>
+        <div class="progress" id="progress"></div>
+    </div>
+
+    <main class="viewport" id="viewport"></main>
+
+    <div class="loader boot" id="boot-loader" role="status">
+        <div class="loader-row"><span class="cat" aria-hidden="true"></span><span>loading boii...</span></div>
+    </div>
+
+    <script type="module" src="js/shell/main.js"></script>
+</body>
+
+</html>

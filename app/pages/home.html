@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>home</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="../js/boot.js"></script>
+    <script src="../env.js"></script>
+    <link rel="stylesheet" href="../css/tokens.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/ui.css">
+    <link rel="stylesheet" href="../css/pages/home.css">
+</head>
+
+<body>
+    <main class="home">
+        <header class="hero">
+            <h1 class="title">jaxsons math!</h1>
+            <button type="button" class="message" id="message" title="click for another one"></button>
+        </header>
+        <label class="search-bar home-search">
+            <svg class="icon"><use href="../images/icons.svg#search"/></svg>
+            <input type="text" id="search" placeholder="search..." autocomplete="off" spellcheck="false" aria-label="search the web or enter a url">
+        </label>
+        <section class="bookmarks" aria-label="bookmarks">
+            <div class="bookmarks-head"><h2>bookmarks</h2><button class="pill" id="edit">edit</button></div>
+            <ul class="tiles" id="tiles"></ul>
+        </section>
+        <aside class="ad" data-ad="home-bottom"></aside>
+        <footer class="foot">
+            <p>jxmath does not host any copyrighted content.</p>
+            <p><a href="https://github.com/jxmath" target="_blank" rel="noopener noreferrer">github</a><span aria-hidden="true">|</span><a href="https://discord.gg/7C8ykGV3YT" target="_blank" rel="noopener noreferrer">discord</a></p>
+        </footer>
+    </main>
+    <script type="module" src="../js/pages/home.js"></script>
+</body>
+
+</html>

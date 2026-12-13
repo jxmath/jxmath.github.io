@@ -1,0 +1,42 @@
+body {
+    overflow: hidden;
+}
+
+.chat {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 12px 16px 0;
+}
+
+.embed {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border-radius: var(--r-m);
+}
+
+.embed widgetbot {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+.embed .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    background: var(--surface);
+    text-align: center;
+}
+
+.chat .ad {
+    flex: none;
+    margin: 8px auto;
+}

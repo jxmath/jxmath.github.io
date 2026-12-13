@@ -1,0 +1,489 @@
+.settings {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 32px;
+    width: min(1000px, 100%);
+    margin: 0 auto;
+    padding: 28px 24px 48px;
+}
+
+.side {
+    position: sticky;
+    top: 28px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.side-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    white-space: nowrap;
+    padding: 8px 14px;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-bar);
+    text-align: left;
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.side-link:hover {
+    color: var(--text);
+}
+
+.side-link .icon {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.6;
+    transition: rotate 0.3s var(--ease);
+}
+
+.side-link:hover .icon {
+    rotate: -8deg;
+}
+
+.side-link.current .icon {
+    color: var(--accent);
+}
+
+.side-link.current {
+    background: var(--surface);
+    color: var(--text);
+}
+
+section {
+    margin-bottom: 36px;
+}
+
+section.enter {
+    animation: slide-in 0.38s var(--ease);
+}
+
+section > h2 {
+    margin: 0 0 8px;
+    font-size: 1.3rem;
+    font-weight: 500;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.row.stack {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.row h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.row p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 0.86rem;
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.fields label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    grid-column: 1 / -1;
+}
+
+.swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+}
+
+.swatch {
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+    background: none;
+    border: 2px solid transparent;
+    border-radius: var(--r-m);
+    text-align: left;
+}
+
+.swatch.active {
+    border-color: var(--accent);
+}
+
+.swatch .label {
+    display: block;
+    padding: 8px 12px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.9rem;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: 180px;
+    overflow: auto;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--surface);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.85rem;
+}
+
+.chip img {
+    width: 16px;
+    height: 16px;
+}
+
+.chip.active {
+    border-color: var(--accent);
+}
+
+.preview-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--chrome);
+    border-radius: 10px 10px 0 0;
+    font-size: 0.85rem;
+}
+
+.preview-tab img {
+    width: 16px;
+    height: 16px;
+}
+
+.key-input.listening {
+    border-color: var(--accent);
+}
+
+.credits {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+}
+
+.credits a {
+    padding: 12px 14px;
+    background: var(--surface);
+    border-radius: var(--r-s);
+    text-decoration: none;
+}
+
+.credits a:hover {
+    background: var(--surface-2);
+}
+
+.credits h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.credits p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+@media (max-width: 760px) {
+    .settings {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .side {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+    }
+
+    .fields {
+        grid-template-columns: 1fr;
+    }
+
+    .row:not(.stack) {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+.stack-body {
+    display: grid;
+    gap: 12px;
+}
+
+.hint {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.swatch-wrap {
+    position: relative;
+}
+
+.swatch-wrap .swatch {
+    width: 100%;
+}
+
+.swatch-new {
+    display: grid;
+    place-items: center;
+    min-height: 144px;
+    width: 100%;
+    background: none;
+    border: 1.5px dashed var(--dash);
+    color: var(--soft);
+}
+
+.swatch-new:hover {
+    background: var(--surface);
+}
+
+.swatch-tools {
+    position: absolute;
+    top: 18px;
+    right: 8px;
+    display: none;
+    gap: 4px;
+}
+
+.swatch-wrap:hover .swatch-tools,
+.swatch.active + .swatch-tools,
+.swatch-tools:focus-within {
+    display: flex;
+}
+
+.swatch-tools button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--text);
+}
+
+.swatch-tools button:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.swatch-tools .icon {
+    width: 13px;
+    height: 13px;
+}
+
+/* a miniature of the browser: tab strip, address bar, title, search and bookmarks */
+.preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 104px;
+    background: var(--bg);
+}
+
+.preview > span {
+    flex: none;
+    display: flex;
+}
+
+.preview i {
+    display: block;
+}
+
+.preview .pv-strip {
+    align-self: stretch;
+    align-items: flex-end;
+    height: 13px;
+    padding-left: 7px;
+    background: var(--strip);
+}
+
+.pv-strip i {
+    width: 34px;
+    height: 9px;
+    background: var(--chrome);
+    border-radius: 4px 4px 0 0;
+}
+
+.preview .pv-bar {
+    align-self: stretch;
+    padding: 3px 7px;
+    background: var(--chrome);
+}
+
+.pv-bar i {
+    flex: 1;
+    height: 7px;
+    background: var(--field);
+    border-radius: 99px;
+}
+
+.preview .pv-title {
+    width: 46%;
+    height: 9px;
+    margin-top: 14px;
+    background: var(--title);
+    border-radius: 3px;
+}
+
+.preview .pv-search {
+    width: 70%;
+    height: 11px;
+    margin-top: 8px;
+    background: var(--surface-2);
+    border-radius: 99px;
+}
+
+.preview .pv-tiles {
+    gap: 5px;
+    margin-top: 9px;
+}
+
+.pv-tiles i {
+    width: 13px;
+    height: 15px;
+    background: var(--surface);
+    border-radius: 4px;
+}
+
+.pv-tiles i:first-child {
+    background: var(--accent);
+}
+
+.theme-preview .preview {
+    border-radius: var(--r-m);
+    overflow: hidden;
+}
+
+.color-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.color-row input[type="color"] {
+    display: block;
+    width: 100%;
+    height: 42px;
+    margin-top: 6px;
+    padding: 0;
+    background: none;
+    border: 0;
+}
+
+.color-row input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.color-row input[type="color"]::-webkit-color-swatch {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+}
+
+.servers {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+}
+
+.server {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px 6px 14px;
+    background: var(--surface);
+    border-radius: var(--radius-bar);
+    font-size: 0.9rem;
+}
+
+.server-url {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    background: var(--muted);
+    border-radius: 50%;
+}
+
+.dot.up {
+    background: #5fd68a;
+}
+
+.dot.down {
+    background: var(--danger);
+}
+
+.server-remove {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    color: var(--muted);
+}
+
+.server-remove:hover {
+    background: var(--surface-3);
+    color: var(--danger);
+}
+
+.server-remove .icon {
+    width: 13px;
+    height: 13px;
+}
+
+/* no pointer to hover with: keep every theme's buttons in reach */
+@media (hover: none) {
+    .swatch-tools {
+        display: flex;
+    }
+}

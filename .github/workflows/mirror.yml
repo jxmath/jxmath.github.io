@@ -1,0 +1,33 @@
+# Keeps this repository a copy of jxmath/jxmath.shop, so the github.io address serves the same site.
+name: mirror jxmath.shop
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  actions: write
+concurrency: mirror
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: copy the site
+        run: |
+          git clone --quiet --depth 1 https://github.com/jxmath/jxmath.shop /tmp/source
+          # CNAME stays behind: it would point this address at the other domain
+          rsync -a --delete --exclude .git --exclude .github --exclude CNAME --exclude .nojekyll /tmp/source/ ./
+      - name: publish if anything changed
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="jaxsonbunch" -c user.email="213320852+jaxsonbunch@users.noreply.github.com" commit --quiet -m mirror
+          git push --quiet
+          # pushes made by a workflow don't rebuild Pages on their own
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: stop GitHub switching the schedule off after 60 quiet days
+        run: gh workflow enable mirror.yml --repo "$GITHUB_REPOSITORY"

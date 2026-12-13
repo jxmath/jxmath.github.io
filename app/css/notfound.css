@@ -1,0 +1,39 @@
+main {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    min-height: 100%;
+    padding: 24px;
+    text-align: center;
+}
+
+h1 {
+    margin: 0;
+    color: var(--title);
+    font-size: clamp(5rem, 18vw, 10rem);
+    font-weight: 600;
+    line-height: 1;
+}
+
+.what {
+    margin: 4px 0 0;
+    color: var(--soft);
+    font-size: 1.3rem;
+}
+
+.why {
+    max-width: 38ch;
+    margin: 8px 0 24px;
+    color: var(--muted);
+}
+
+.row {
+    display: flex;
+    gap: 10px;
+}
+
+.cat-status {
+    margin-top: 28px;
+}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <base href="/app/">
+    <title>Coursera | Online Courses, Certificates, &amp; Degrees</title>
+    <meta name="description" content="Explore online courses, professional certificates, and degree programs across a wide range of subjects.">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0056D2">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <script src="js/boot.js"></script>
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/ui.css">
+    <link rel="stylesheet" href="css/notfound.css">
+</head>
+
+<body>
+    <main>
+        <h1>404</h1>
+        <p class="what">that page doesn't exist</p>
+        <p class="why">The address may be mistyped, or the page may have moved.</p>
+        <div class="row"><a class="btn primary" href="/app/index.html">go home</a></div>
+        <div id="cat"></div>
+    </main>
+    <script type="module">
+        import { followSettings } from "./js/lib/settings.js";
+        import { startStars } from "./js/lib/starfield.js";
+        import { createCat } from "./js/lib/cat.js";
+        followSettings();
+        startStars();
+        const cat = createCat();
+        cat.set("idle");
+        document.getElementById("cat").append(cat.element);
+    </script>
+</body>
+
+</html>

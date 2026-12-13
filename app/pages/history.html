@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>history</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="../js/boot.js"></script>
+    <script src="../env.js"></script>
+    <link rel="stylesheet" href="../css/tokens.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/ui.css">
+    <link rel="stylesheet" href="../css/pages/history.css">
+</head>
+
+<body>
+    <main class="history">
+        <div class="bar-row">
+            <label class="search-bar">
+                <svg class="icon"><use href="../images/icons.svg#search"/></svg>
+                <input type="text" id="search" placeholder="search history" autocomplete="off" spellcheck="false" aria-label="search history">
+            </label>
+            <button class="btn danger" id="clear">clear all</button>
+        </div>
+        <aside class="ad" data-ad="history-top"></aside>
+        <div id="list"></div>
+        <aside class="ad" data-ad="history-bottom"></aside>
+    </main>
+    <script type="module" src="../js/pages/history.js"></script>
+</body>
+
+</html>

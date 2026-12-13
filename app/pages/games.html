@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>games</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script src="../js/boot.js"></script>
+    <script src="../env.js"></script>
+    <link rel="stylesheet" href="../css/tokens.css">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/ui.css">
+    <link rel="stylesheet" href="../css/pages/games.css">
+</head>
+
+<body>
+    <main class="games">
+        <label class="search-bar games-search">
+            <svg class="icon"><use href="../images/icons.svg#search"/></svg>
+            <input type="text" id="search" placeholder="loading games..." autocomplete="off" spellcheck="false" aria-label="search games">
+            <select class="bar-extra" id="filter" aria-label="filter games"></select>
+        </label>
+        <div class="notice" id="notice" hidden></div>
+        <aside class="ad" data-ad="games-top"></aside>
+        <div class="grid" id="grid"></div>
+        <div id="sentinel" class="sentinel"></div>
+        <aside class="ad" data-ad="games-bottom"></aside>
+    </main>
+    <script type="module" src="../js/pages/games.js"></script>
+</body>
+
+</html>
