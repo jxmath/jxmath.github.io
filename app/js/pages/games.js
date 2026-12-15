@@ -1,6 +1,7 @@
 import { bootPage, prefetchOnHover, shell } from "./boot.js";
 import { loadCatalog, SOURCES } from "../lib/games.js";
 import { read, write } from "../lib/store.js";
+import { settings } from "../lib/settings.js";
 import { createCat } from "../lib/cat.js";
 import { mountAds } from "../lib/ads.js";
 import { icon } from "../lib/icons.js";
@@ -42,7 +43,7 @@ function retryNotice(message) {
 
 function launch(game, event) {
     recent = [game.id, ...recent.filter((id) => id !== game.id)].slice(0, RECENT_MAX);
-    write("gameRecent", recent);
+    if (settings.get("saveHistory")) write("gameRecent", recent);
     shell.openGame(game, { background: event.ctrlKey || event.metaKey || event.button === 1 });
 }
 

@@ -33,4 +33,27 @@
 <symbol id="mask" viewBox="0 0 24 24"><path d="M2.5 8.5c3-1.8 6-1.6 9.500 0 3.500-1.6 6.500-1.8 9.500 0 0 5-2 8-5 8-2.200 0-3-2.500-4.500-2.500s-2.300 2.500-4.500 2.500c-3 0-5-3-5-8z"/><path d="M6.500 11.200q1.500-1.200 3 0-1.500 1.200-3 0zM14.500 11.200q1.500-1.200 3 0-1.500 1.200-3 0z"/></symbol>
 <symbol id="joystick" viewBox="0 0 24 24"><circle cx="12" cy="6" r="3.500"/><path d="M12 9.500V15"/><path d="M5 15h14a2 2 0 0 1 2 2v2a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 19v-2a2 2 0 0 1 2-2z"/><path d="M16.500 12.800h2.500V15"/></symbol>
 <symbol id="copyright" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.800 9.500a3.700 3.700 0 1 0 0 5"/></symbol>
+<!-- home circles -->
+<symbol id="m-gamepad" viewBox="0 0 24 24"><path d="M12 3.3c5 0 8.1.4 9 3.4l1.9 10.1c.4 2.2-.8 3.8-2.4 3.8-1.1 0-1.9-.7-2.8-1.9-.7-1.1-1.3-1.7-2.5-1.7H8.800c-1.2 0-1.8.6-2.5 1.7-.9 1.2-1.7 1.9-2.8 1.9-1.6 0-2.8-1.6-2.4-3.8L3 6.700c.9-3 4-3.4 9-3.4z"/><path d="M7.900 7.700v3M6.400 9.200h3"/><circle cx="16" cy="7.6" r="1" fill="currentColor" stroke="none"/><circle cx="13.9" cy="9.8" r="1" fill="currentColor" stroke="none"/><circle cx="18.1" cy="9.8" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="m-grid" viewBox="0 0 24 24"><rect x="2" y="2" width="8.600" height="8.600" rx="2.500"/><rect x="13.400" y="2" width="8.600" height="8.600" rx="2.500"/><rect x="2" y="13.400" width="8.600" height="8.600" rx="2.500"/><rect x="13.400" y="13.400" width="8.600" height="8.600" rx="2.500"/></symbol>
+<symbol id="m-gear" viewBox="0 0 24 24"><path d="M8.37 4.61Q9.40 4.01 9.75 2.86L9.93 2.28Q10.28 1.14 11.48 1.14L12.52 1.14Q13.72 1.14 14.07 2.28L14.25 2.86Q14.60 4.01 15.63 4.61L16.58 5.16Q17.62 5.76 18.79 5.49L19.38 5.35Q20.55 5.08 21.15 6.12L21.67 7.02Q22.27 8.06 21.45 8.93L21.04 9.38Q20.22 10.25 20.22 11.45L20.22 12.55Q20.22 13.75 21.04 14.62L21.45 15.07Q22.27 15.94 21.67 16.98L21.15 17.88Q20.55 18.92 19.38 18.65L18.79 18.51Q17.62 18.24 16.58 18.84L15.63 19.39Q14.60 19.99 14.25 21.14L14.07 21.72Q13.72 22.86 12.52 22.86L11.48 22.86Q10.28 22.86 9.93 21.72L9.75 21.14Q9.40 19.99 8.37 19.39L7.42 18.84Q6.38 18.24 5.21 18.51L4.62 18.65Q3.45 18.92 2.85 17.88L2.33 16.98Q1.73 15.94 2.55 15.07L2.96 14.62Q3.78 13.75 3.78 12.55L3.78 11.45Q3.78 10.25 2.96 9.38L2.55 8.93Q1.73 8.06 2.33 7.02L2.85 6.12Q3.45 5.08 4.62 5.35L5.21 5.49Q6.38 5.76 7.42 5.16Z"/><circle cx="12" cy="12" r="4.100"/></symbol>
+<symbol id="m-chat" viewBox="0 0 24 24"><path d="M4 4.500h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5.5 4.200v-4.200H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M7 9.200h10M7 13h6.500"/></symbol>
+<symbol id="m-tv" viewBox="0 0 24 24"><rect x="2.500" y="6.500" width="19" height="14" rx="3.500"/><path d="M8 2.500l4 4 4-4M10 10.800v5.400l4.800-2.700z"/></symbol>
+<symbol id="m-note" viewBox="0 0 24 24"><path d="M9 18V5.500l11-2.500v12.500"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="15.500" r="3"/></symbol>
+<symbol id="m-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M12 6.500V12l3.800 2.300"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="skip-next" viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14"/></symbol>
+<symbol id="skip-prev" viewBox="0 0 24 24"><path d="M19 5L9 12l10 7zM5 5v14"/></symbol>
+<symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 7h3.500l9 10H21M3 17h3.500l2.5-2.8M13 9.800L15.500 7H21M18.500 4.500L21 7l-2.5 2.5M18.500 14.500L21 17l-2.5 2.5"/></symbol>
+<symbol id="repeat" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1"/></symbol>
+<symbol id="repeat-one" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1M11 10.500l1.500-1v5.500"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-8-4.800-8-10.700A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.300C20 15.200 12 20 12 20z"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.5 7.5 0 0 1 0 11"/></symbol>
+<symbol id="volume-off" viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M6 14.500l6-6 6 6"/></symbol>
+<symbol id="library" viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M14.500 4.500l5 15"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></symbol>
+<symbol id="puzzle" viewBox="0 0 24 24"><path d="M9 4.500a2 2 0 0 1 4 0V6h4v4h1.500a2 2 0 0 1 0 4H17v6H5v-6h1.500a2 2 0 0 0 0-4H5V6h4z"/></symbol>
 </svg>

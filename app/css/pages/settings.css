@@ -1,99 +1,151 @@
 .settings {
     position: relative;
     z-index: 1;
-    display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: 32px;
-    width: min(1000px, 100%);
+    width: min(1100px, 100%);
     margin: 0 auto;
-    padding: 28px 24px 48px;
+    padding: 36px 32px 64px;
 }
 
-.side {
-    position: sticky;
-    top: 28px;
-    align-self: start;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.side-link {
+.find {
     display: flex;
     align-items: center;
-    gap: 11px;
-    white-space: nowrap;
-    padding: 8px 14px;
+    gap: 14px;
+    width: min(520px, 100%);
+    height: 52px;
+    margin: 0 auto 44px;
+    padding: 0 22px;
+    background: var(--surface);
+    border-radius: 18px;
+    color: var(--muted);
+}
+
+.find input {
+    flex: 1;
+    min-width: 0;
     background: none;
     border: 0;
-    border-radius: var(--radius-bar);
-    text-align: left;
+    outline: 0;
+    color: var(--text);
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+}
+
+.menu {
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.menu hr {
+    width: 100%;
+    margin: 14px 0 6px;
+    border: 0;
+    border-top: 1px solid var(--line);
+}
+
+.nav-title {
+    margin: 0 0 6px 12px;
     color: var(--muted);
-    text-decoration: none;
+    font-size: 0.8rem;
 }
 
-.side-link:hover {
-    color: var(--text);
+.tab-link {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 14px;
+    min-height: 40px;
+    padding: 0 14px;
+    background: none;
+    border: 0;
+    border-radius: 14px;
+    color: var(--soft);
+    text-align: left;
+    white-space: nowrap;
 }
 
-.side-link .icon {
-    width: 19px;
-    height: 19px;
-    stroke-width: 1.6;
-    transition: rotate 0.3s var(--ease);
-}
-
-.side-link:hover .icon {
-    rotate: -8deg;
-}
-
-.side-link.current .icon {
-    color: var(--accent);
-}
-
-.side-link.current {
+.tab-link:hover {
     background: var(--surface);
-    color: var(--text);
 }
 
-section {
-    margin-bottom: 36px;
+.tab-link[aria-selected="true"] {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+
+.tab-link .icon {
+    width: 17px;
+    height: 17px;
+    stroke-width: 1.7;
 }
 
 section.enter {
-    animation: slide-in 0.38s var(--ease);
+    animation: page-in 0.3s var(--ease);
 }
 
 section > h2 {
-    margin: 0 0 8px;
-    font-size: 1.3rem;
-    font-weight: 500;
+    display: none;
+    margin: 0 0 18px;
+    color: var(--title);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.finding section > h2 {
+    display: block;
+}
+
+.finding section {
+    margin-bottom: 40px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 34px 56px;
+    align-items: start;
 }
 
 .row {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 16px 0;
-    border-bottom: 1px solid var(--line);
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+/* display:flex would otherwise win over the hidden attribute */
+.row[hidden] {
+    display: none;
 }
 
 .row.stack {
-    flex-direction: column;
+    grid-column: 1 / -1;
     align-items: stretch;
 }
 
-.row h3 {
+.row h4 {
     margin: 0;
-    font-size: 1rem;
-    font-weight: 500;
+    font-size: 1.05rem;
+    font-weight: 600;
 }
 
 .row p {
-    margin: 2px 0 0;
+    margin: 4px 0 14px;
     color: var(--muted);
-    font-size: 0.86rem;
+    font-size: 0.88rem;
+}
+
+.row select {
+    width: min(320px, 100%);
+    height: 40px;
 }
 
 .fields {
@@ -111,13 +163,14 @@ section > h2 {
 
 .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     grid-column: 1 / -1;
 }
 
 .swatches {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
     gap: 12px;
 }
 
@@ -126,9 +179,14 @@ section > h2 {
     padding: 0;
     overflow: hidden;
     background: none;
-    border: 2px solid transparent;
+    border: 2px solid var(--line);
     border-radius: var(--r-m);
     text-align: left;
+    transition: translate var(--motion-control) var(--motion-ease);
+}
+
+.swatch:hover {
+    translate: 0 -2px;
 }
 
 .swatch.active {
@@ -138,9 +196,40 @@ section > h2 {
 .swatch .label {
     display: block;
     padding: 8px 12px;
-    background: var(--surface);
+    background: var(--surface-2);
     color: var(--text);
     font-size: 0.9rem;
+}
+
+.check {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 4px;
+    padding: 0;
+    list-style: none;
+    font-size: 0.88rem;
+}
+
+.check:empty {
+    display: none;
+}
+
+.check li::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 10px;
+    background: var(--muted);
+    border-radius: 50%;
+}
+
+.check .ok::before {
+    background: #5fd68a;
+}
+
+.check .bad::before {
+    background: var(--danger);
 }
 
 .chips {
@@ -207,7 +296,7 @@ section > h2 {
     background: var(--surface-2);
 }
 
-.credits h3 {
+.credits h4 {
     margin: 0;
     font-size: 0.95rem;
     font-weight: 500;
@@ -219,25 +308,26 @@ section > h2 {
     font-size: 0.82rem;
 }
 
-@media (max-width: 760px) {
-    .settings {
+@media (max-width: 820px) {
+    .layout,
+    .grid,
+    .fields {
         grid-template-columns: 1fr;
-        gap: 12px;
     }
 
-    .side {
+    .layout {
+        gap: 24px;
+    }
+
+    .menu {
         position: static;
         flex-direction: row;
         overflow-x: auto;
     }
 
-    .fields {
-        grid-template-columns: 1fr;
-    }
-
-    .row:not(.stack) {
-        flex-direction: column;
-        align-items: flex-start;
+    .menu hr,
+    .nav-title {
+        display: none;
     }
 }
 
@@ -377,10 +467,10 @@ section > h2 {
 }
 
 .pv-tiles i {
-    width: 13px;
-    height: 15px;
-    background: var(--surface);
-    border-radius: 4px;
+    width: 12px;
+    height: 12px;
+    background: var(--surface-2);
+    border-radius: 50%;
 }
 
 .pv-tiles i:first-child {

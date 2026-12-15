@@ -4,19 +4,8 @@ import { canonical } from "./url.js";
 const KEY = "bookmarks";
 const MAX_BOOKMARKS = 14;
 
-const brand = (name, url, file, ext = "svg") => ({ id: `default-${name}`, name, url, icon: `images/brands/${file}.${ext}` });
-
-const DEFAULTS = [
-    brand("youtube", "https://www.youtube.com/", "youtube"),
-    brand("discord", "https://discord.com/app", "discord"),
-    brand("instagram", "https://www.instagram.com/", "instagram", "png"),
-    brand("tiktok", "https://www.tiktok.com/", "tiktok"),
-    brand("spotify", "https://open.spotify.com/", "spotify"),
-    brand("twitch", "https://www.twitch.tv/", "twitch"),
-];
-
-const defaultIcons = new Map(DEFAULTS.map((item) => [item.id, item.icon]));
-const list = () => (read(KEY, null) ?? DEFAULTS).map((item) => (defaultIcons.has(item.id) ? { ...item, icon: defaultIcons.get(item.id) } : item));
+// older versions shipped six default sites with bundled icons; the icon paths are dropped, the bookmarks stay
+const list = () => read(KEY, []).map(({ icon, ...item }) => item);
 const save = (items) => write(KEY, items);
 
 export const bookmarks = {

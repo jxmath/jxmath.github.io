@@ -1,0 +1,17 @@
+body { margin: 0; background: #11131c; color: #e6e8f5; font: 16px/1.5 system-ui, sans-serif; }
+header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 14px 24px; border-bottom: 1px solid #262a3a; }
+header strong { color: #cdccfa; font-size: 1.3rem; }
+main { display: grid; gap: 18px; max-width: 700px; margin: 24px auto; padding: 0 16px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; }
+button { padding: 8px 18px; background: #2e3245; border: 0; border-radius: 999px; color: inherit; font: inherit; cursor: pointer; }
+button[aria-pressed="true"], form button { background: #c4c3f6; color: #14152a; }
+.card { padding: 20px; background: #1a1c27; border-radius: 16px; min-width: 0; }
+h1, h2 { margin: 0 0 8px; color: #cdccfa; font-size: 1.15rem; font-weight: 600; }
+#question { font-size: 1.6rem; margin: 8px 0 16px; }
+form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+input { padding: 8px 16px; background: #222534; border: 0; border-radius: 999px; color: inherit; font: inherit; }
+canvas { display: block; width: 100%; height: auto; margin-top: 12px; background: #141621; border-radius: 10px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 0; }
+dt { color: #848ba6; }
+dd { margin: 0; }
+.row { display: flex; gap: 8px; margin-bottom: 0; }

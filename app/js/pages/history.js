@@ -1,5 +1,7 @@
 import { bootPage, go } from "./boot.js";
 import { history } from "../lib/history.js";
+import { settings } from "../lib/settings.js";
+import { bookmarks } from "../lib/bookmarks.js";
 import { quickFavicon } from "../lib/favicons.js";
 import { hostOf } from "../lib/url.js";
 import { icon } from "../lib/icons.js";
@@ -48,7 +50,7 @@ function render() {
     const items = history.list().filter((item) => !query || item.url.toLowerCase().includes(query) || item.title.toLowerCase().includes(query));
     clear.disabled = !history.list().length;
     if (!items.length) {
-        list.replaceChildren(Object.assign(document.createElement("p"), { className: "none", textContent: query ? "nothing matches that" : "pages you visit show up here" }));
+        list.replaceChildren(Object.assign(document.createElement("p"), { className: "none", textContent: query ? "nothing matches that" : settings.get("saveHistory") ? "pages you visit show up here" : "history is off. turn it back on in settings." }));
         return;
     }
     const nodes = [];
@@ -63,6 +65,23 @@ function render() {
     }
     list.replaceChildren(...nodes);
 }
+
+// bookmarks (the star in the address bar) sit above the history
+const saved = Object.assign(document.createElement("div"), { className: "saved" });
+list.before(saved);
+function renderSaved() {
+    saved.replaceChildren(...bookmarks.list().map((item) => {
+        const open = Object.assign(document.createElement("button"), { className: "btn", textContent: item.name, title: item.url });
+        open.addEventListener("click", () => go(item.url));
+        const drop = Object.assign(document.createElement("button"), { className: "btn drop", innerHTML: icon("close"), ariaLabel: `remove bookmark ${item.name}` });
+        drop.addEventListener("click", () => bookmarks.remove(item.id));
+        const pair = document.createElement("span");
+        pair.append(open, drop);
+        return pair;
+    }));
+}
+bookmarks.watch(renderSaved);
+renderSaved();
 
 clear.addEventListener("click", () => confirmDialog({
     title: "clear history?",

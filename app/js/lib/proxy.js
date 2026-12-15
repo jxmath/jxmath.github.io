@@ -10,6 +10,12 @@ const MAX_REDIRECTS = 5;
 const PREFETCH_COOLDOWN_MS = 60_000;
 const START_TIMEOUT_MS = 20_000;
 
+function withDeadline(promise, ms) {
+    let timer;
+    const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("the engine didn't start")), ms); });
+    return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+}
+
 function create() {
     const state = { status: "idle", error: "", scope: "" };
     const servers = createServerPool();
@@ -41,11 +47,11 @@ function create() {
             if (!("serviceWorker" in navigator)) throw new Error("service workers are not available in this browser");
             const wisp = servers.select(); // probe servers while the engine loads
             blocklist.start();
-            const [{ registration, ready }, , { default: EpoxyTransport }] = await Promise.all([
+            const [{ registration, ready }, , { default: EpoxyTransport }] = await withDeadline(Promise.all([
                 registerWorker(),
                 Promise.all(["/scramjet/scramjet.js", "/controller/controller.api.js"].map(loadScript)),
                 import("/epoxy/index.mjs"),
-            ]);
+            ]), START_TIMEOUT_MS);
             state.scope = registration.scope;
             const controller = new $scramjetController.Controller({
                 serviceworker: registration.active ?? ready.active,
@@ -53,6 +59,13 @@ function create() {
                     speed: true,
                     filter: { blocklist, onAdBlocked, adsEnabled: () => settings.get("blockAds") },
                 }))({ wisp: await wisp }),
+            });
+            // a new deploy swaps the worker underneath us: hand the new one a fresh connection
+            navigator.serviceWorker.addEventListener("controllerchange", () => {
+                const worker = navigator.serviceWorker.controller;
+                if (!worker) return;
+                controller.serviceWorkerController = worker;
+                controller.setupMessagePort();
             });
             let timer;
             await Promise.race([
@@ -71,9 +84,15 @@ function create() {
 
     const getController = () => (controllerPromise ??= createController());
 
+    // The controller only connects the transport once a proxied page asks for something, so a fetch made
+    // before that (an icon, a game list, the connection check) has to connect it first.
+    let connecting = null;
+    const connect = (transport) => (transport.ready ? null : (connecting ??= transport.init().finally(() => { connecting = null; })));
+
     // The transport hands redirects back untouched, so follow them here.
     async function request(url) {
         const controller = await getController();
+        await connect(controller.transport);
         let target = new URL(url);
         for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
             const response = await controller.transport.request(target, "GET", null, [], undefined);
@@ -97,6 +116,14 @@ function create() {
         /** Creates a proxied frame bound to `iframe`; call .go(url), .back(), .forward(), .reload() on it. */
         async createFrame(iframe) {
             return (await getController()).createFrame(iframe);
+        },
+
+        /** Fetches any file through the proxy as a Blob (used when a direct request is blocked). */
+        async fetchBlob(url) {
+            const response = await request(url);
+            if (response.status >= 400) throw new Error(`${url} responded ${response.status}`);
+            const type = response.headers.find(([name]) => name.toLowerCase() === "content-type")?.[1] ?? "";
+            return new Blob([await new Response(response.body).arrayBuffer()], { type });
         },
 
         /** Fetches text through the proxy transport, which isn't subject to the browser's CORS rules. */

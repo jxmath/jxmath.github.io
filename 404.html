@@ -8,6 +8,18 @@
     <meta name="description" content="Explore online courses, professional certificates, and degree programs across a wide range of subjects.">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0056D2">
+    <script>
+        // a proxy address that reached the server: hand the real one back to the browser instead of showing a 404
+        (() => {
+            const match = location.pathname.match(/^\/~\/sj\/[^/]+\/[^/]+\/(.+)$/);
+            if (!match) return;
+            const real = decodeURIComponent(match[1]);
+            let tab;
+            try { tab = window.parent !== window && window.parent.jx?.tabs.owning(window); } catch { /* not ours */ }
+            if (!tab) location.replace(`/app/index.html?q=${encodeURIComponent(real)}`);
+            else if (!tab.healed) { tab.healed = true; tab.load(); }
+        })();
+    </script>
     <script src="js/boot.js"></script>
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/base.css">

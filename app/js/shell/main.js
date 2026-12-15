@@ -11,6 +11,7 @@ import { showMenu } from "./menu.js";
 import { createDevtools } from "./devtools.js";
 import { toast } from "../lib/ui.js";
 import { startCloak } from "./cloak.js";
+import { createPlayer } from "./player.js";
 
 setTimeout(() => proxy.warm(), 0); // the engine starts first thing; everything else can wait for it
 followSettings();
@@ -42,7 +43,10 @@ document.addEventListener("keydown", holder.onKey, true);
 createToolbar(tabs, actions);
 
 /** What pages inside the browser can call. */
+const player = createPlayer(document.getElementById("now-playing"), () => tabs.create(routeUrl("music")));
+
 window.jx = {
+    player,
     proxy,
     tabs,
     /** Navigates the tab that owns `from` (a page's window), or the active tab. */
@@ -59,7 +63,7 @@ window.jx = {
 
 window.addEventListener("error", (event) => console.error(event.message));
 
-const PREFETCH_PAGES = ["games", "settings", "history", "chat"];
+const PREFETCH_PAGES = ["games", "watch", "music", "settings", "history", "chat"];
 const CATALOG_DELAY_MS = 8000;
 const CATALOG_RETRY_MS = 5000;
 
@@ -84,8 +88,11 @@ function warmApp() {
 const params = new URLSearchParams(location.search);
 const hashRoute = location.hash.slice(1);
 const initial = params.get("q") ?? (ROUTES[hashRoute] ? routeUrl(hashRoute) : null);
-if (initial) tabs.create(initial);
-else if (!tabs.restoreSession()) tabs.create(routeUrl("home"));
+const restored = tabs.restoreSession();
+if (initial) {
+    tabs.create(initial);
+    window.history.replaceState(null, "", location.pathname); // a refresh shouldn't open it a second time
+} else if (!restored) tabs.create(routeUrl("home"));
 document.documentElement.classList.add("ready");
 
 // start the proxy engine in the background, then lift the boot loader once fonts are ready

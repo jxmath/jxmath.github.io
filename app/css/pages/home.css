@@ -73,162 +73,70 @@ body {
     color: var(--soft);
 }
 
-/* exactly as wide as a row of tiles (--count comes from home.js), so the heading starts where the first tile does */
-.bookmarks {
-    --tile: 88px;
-    --gap: 17px;
-    --room: min(740px, 100%);
-    width: var(--room);
-    width: min(calc(round(down, var(--room) + var(--gap), var(--tile) + var(--gap)) - var(--gap)), calc(var(--count, 7) * (var(--tile) + var(--gap)) - var(--gap)));
-    min-width: 180px;
-    margin-top: 34px;
-}
-
-.bookmarks-head {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 14px;
-}
-
-.bookmarks h2 {
-    margin: 0;
-    font-size: 1.3rem;
-    font-weight: 400;
-}
-
-.pill {
-    padding: 3px 17px;
-    background: color-mix(in srgb, var(--surface) 90%, var(--bg));
-    border: 0;
-    border-radius: 999px;
-    color: var(--soft);
-    transition: background var(--motion-control) var(--motion-ease);
-}
-
-.pill:hover {
-    background: var(--surface-3);
-}
-
-.tiles {
+.dock {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--gap);
-    margin: 0;
+    gap: 8px;
+    max-width: 700px;
+    margin-top: 40px;
+}
+
+.dock button {
+    display: grid;
+    place-items: center;
+    width: 80px;
+    height: 80px;
     padding: 0;
-    list-style: none;
-}
-
-.tile {
-    position: relative;
-}
-
-.tile-link,
-.tile-add {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    width: var(--tile);
-    height: 104px;
-    padding: 6px;
-    background: var(--surface);
-    border: 0;
-    border-radius: 18px;
-    color: var(--text);
-    font-size: 0.95rem;
-    text-decoration: none;
+    background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--accent);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
     transition: background var(--motion-control) var(--motion-ease), transform var(--motion-control) var(--motion-ease);
 }
 
-.tile-link:hover,
-.tile-add:hover {
-    transform: scale(1.05);
+.dock button {
+    position: relative;
 }
 
-.tile-link:hover {
-    background: var(--surface-2);
-}
-
-.tile-link:active,
-.tile-add:active {
-    transform: scale(1);
-}
-
-.tile-add {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 104' preserveAspectRatio='none'%3E%3Crect x='1' y='1' width='86' height='102' rx='18' fill='none' stroke='%23fff' stroke-opacity='.3' stroke-width='1.5' stroke-dasharray='6 5' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-    border: 0;
-}
-
-.tile-add:hover {
-    background-color: color-mix(in srgb, var(--surface) 55%, transparent);
-}
-
-.tile-add .icon {
-    width: 28px;
-    height: 28px;
-}
-
-.tile-icon {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    object-fit: contain;
-    font-size: 1.3rem;
-    font-weight: 500;
-    background: var(--surface-3);
-    color: var(--soft);
-}
-
-img.tile-icon.brand {
-    width: 42px;
-    height: 42px;
-    background: none;
-    border-radius: 0;
-}
-
-.tile-name {
-    max-width: 78px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.tile-tools {
+.dock button::after {
+    content: attr(data-tip);
     position: absolute;
-    top: -6px;
-    right: -6px;
-    display: none;
-    gap: 4px;
-}
-
-.editing .tile-tools {
-    display: flex;
-}
-
-.tile-tools button {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
+    top: calc(100% + 10px);
+    left: 50%;
+    padding: 4px 12px;
     background: var(--surface-3);
     border: 1px solid var(--line);
-    border-radius: 50%;
+    border-radius: var(--radius-bar);
+    color: var(--text);
+    font-size: 0.85rem;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    translate: -50% -4px;
+    transition: opacity var(--motion-control), translate var(--motion-control);
 }
 
-.tile-tools button:hover {
-    background: var(--accent);
-    color: var(--on-accent);
+.dock button:hover::after,
+.dock button:focus-visible::after {
+    opacity: 1;
+    translate: -50% 0;
 }
 
-.tile-tools .icon {
-    width: 12px;
-    height: 12px;
+.dock button:hover {
+    background: var(--surface-3);
+    transform: translateY(-3px);
+}
+
+.dock svg {
+    width: 48px;
+    height: 48px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .home .ad {
@@ -261,13 +169,13 @@ img.tile-icon.brand {
 }
 
 @media (max-width: 560px) {
-    .bookmarks {
-        --tile: 76px;
-        --gap: 10px;
+    .dock button {
+        width: 64px;
+        height: 64px;
     }
 
-    .tile-link,
-    .tile-add {
-        height: 92px;
+    .dock svg {
+        width: 36px;
+        height: 36px;
     }
 }

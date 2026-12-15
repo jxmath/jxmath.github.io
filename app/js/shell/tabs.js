@@ -1,6 +1,6 @@
 import { Tab } from "./tab.js";
 import { icon } from "../lib/icons.js";
-import { read, write } from "../lib/store.js";
+import { read, write, remove } from "../lib/store.js";
 import { originOf, routeUrl } from "../lib/url.js";
 import { settings } from "../lib/settings.js";
 import { asset } from "../lib/icons.js";
@@ -35,7 +35,7 @@ export class Tabs extends EventTarget {
 
     // ---------- lifecycle ----------
 
-    create(input, { game, activate = true, pinned = false, after = this.active } = {}) {
+    create(input, { game, activate = true, pinned = false, after = this.active, stack, index = 0 } = {}) {
         const tab = new Tab(this, { pinned });
         tab.el = this.buildTabElement(tab);
 
@@ -45,8 +45,9 @@ export class Tabs extends EventTarget {
         this.strip.insertBefore(tab.el, this.strip.children[position] ?? null);
         this.viewport.append(tab.pane);
 
+        if (stack?.length > 1) tab.restore(stack, index);
+        else tab.open(input, { game, defer: this.restoring });
         if (activate || !this.active) this.activate(tab);
-        tab.open(input, { game });
         this.emit("create", tab);
         return tab;
     }
@@ -73,7 +74,7 @@ export class Tabs extends EventTarget {
 
     reopen() {
         const last = this.closed.shift();
-        if (last) this.create(last.url, { game: last.game, pinned: last.pinned });
+        if (last) this.create(last.url, last);
     }
 
     duplicate(tab) {
@@ -83,6 +84,7 @@ export class Tabs extends EventTarget {
 
     activate(tab) {
         this.active = tab;
+        if (tab.pending && !this.restoring) tab.load();
         for (const other of this.list) {
             const on = other === tab;
             other.el.classList.toggle("active", on);
@@ -224,14 +226,20 @@ export class Tabs extends EventTarget {
     // ---------- session ----------
 
     saveSession() {
+        if (this.restoring) return;
+        // with history off, nothing about where you've been is written down, open tabs included
+        if (!settings.get("saveHistory")) return remove(SESSION_KEY);
         if (!settings.get("restoreTabs")) return;
         write(SESSION_KEY, { tabs: this.list.map((tab) => tab.snapshot()).filter(Boolean), active: this.list.indexOf(this.active) });
     }
 
     restoreSession() {
         const saved = read(SESSION_KEY, null);
-        if (!settings.get("restoreTabs") || !saved?.tabs?.length) return false;
-        saved.tabs.forEach((item, index) => this.create(item.url, { game: item.game, pinned: item.pinned, activate: index === saved.active, after: null }));
+        if (!settings.get("saveHistory") || !settings.get("restoreTabs") || !saved?.tabs?.length) return false;
+        this.restoring = true;
+        const restored = saved.tabs.map((item) => this.create(item.url, { ...item, activate: false, after: null }));
+        this.restoring = false;
+        this.activate(restored[saved.active] ?? restored[0]);
         return true;
     }
 }

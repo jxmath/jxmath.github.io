@@ -1,4 +1,4 @@
-import { bootPage } from "./boot.js";
+import { bootPage, shell } from "./boot.js";
 import { settings, THEMES, SEARCH_ENGINES, DEFAULTS } from "../lib/settings.js";
 import { proxy } from "../lib/proxy.js";
 import { SOURCES } from "../lib/games.js";
@@ -24,7 +24,7 @@ const el = (tag, props = {}, ...children) => {
 
 function row(title, description, control, { stack = false } = {}) {
     const wrap = el("div", { className: stack ? "row stack" : "row" });
-    wrap.append(el("div", {}, el("h3", { textContent: title }), el("p", { textContent: description })));
+    wrap.append(el("div", {}, el("h4", { textContent: title }), el("p", { textContent: description })));
     if (control) wrap.append(control);
     return wrap;
 }
@@ -138,19 +138,29 @@ function appearance() {
     settings.watch(render);
     render();
 
-    const engine = el("select", { className: "input", ariaLabel: "search engine" });
-    engine.style.width = "180px";
-    for (const [id, { name }] of Object.entries(SEARCH_ENGINES)) engine.append(new Option(name, id));
-    engine.value = settings.get("searchEngine");
-    engine.addEventListener("change", () => settings.set("searchEngine", engine.value));
 
     return [
-        row("theme", "Pick one or make your own. It applies to the whole browser right away and is remembered on this device.", el("div", { className: "stack-body" }, swatches, el("div", {}, restore)), { stack: true }),
-        row("particles", "Soft flakes that drift down behind internal pages.", toggle("stars")),
+        row("theme", "Pick one or make your own. It changes the whole browser right away.", el("div", { className: "stack-body" }, swatches, el("div", {}, restore)), { stack: true }),
+        row("particles", "Soft flakes that drift down behind the pages.", toggle("stars")),
         row("custom cursor", "Swap the default pointer for a custom one.", toggle("cursor")),
         row("home message", "The line of text under the title on the home page.", toggle("messages")),
         row("reduce motion", "Turns off twinkling and the search light movement.", toggle("motion", "reduced", "full")),
+    ];
+}
+
+function preferencesSection() {
+    const engine = el("select", { className: "input select" });
+    engine.setAttribute("aria-label", "search engine");
+    for (const [id, { name }] of Object.entries(SEARCH_ENGINES)) engine.append(new Option(name.toLowerCase(), id));
+    engine.value = settings.get("searchEngine");
+    engine.addEventListener("change", () => settings.set("searchEngine", engine.value));
+    return [
         row("search engine", "Used when you type something that isn't a web address.", engine),
+        row("search suggestions", "Suggestions under the address bar and home search as you type.", toggle("suggestions")),
+        row("prevent closing", "Asks you to confirm before this tab can be closed.", toggle("antiClose")),
+        row("auto-launch", "On your first click, opens the cloak in a new tab and sends this one to your panic link. Needs popups allowed.", toggle("autoBlank")),
+        row("game names", "Show the name when you hover over a cover.", toggle("overlay")),
+        row("detection noise", "Lays a noise layer over game screens to dodge AI-based detection. Results vary.", toggle("noise")),
     ];
 }
 
@@ -161,10 +171,10 @@ async function downloadBackup() {
         const url = URL.createObjectURL(await createBackup());
         el("a", { href: url, download: `jxmath-save-${new Date().toLocaleDateString("en-CA")}.jxsave` }).click();
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
-        toast("backup downloaded");
+        toast("data exported");
     } catch (error) {
         console.error(error);
-        toast("couldn't make the backup");
+        toast("couldn't export your data");
     }
 }
 
@@ -172,9 +182,9 @@ async function chooseBackup(file) {
     let data;
     try { data = await readBackup(file); } catch (error) { return toast(error.message); }
     confirmDialog({
-        title: "restore this backup?",
-        message: "it replaces your current saves, bookmarks and settings with the ones in the file. your other tabs will close.",
-        confirm: "restore",
+        title: "import this file?",
+        message: "it replaces what you have now with what is in the file. your other tabs will close, and imported scripts stay off until you turn them on.",
+        confirm: "import",
         danger: true,
         onConfirm: async () => {
             // a running game would write its old save back over the restored one
@@ -185,7 +195,7 @@ async function chooseBackup(file) {
                 window.parent.location.reload();
             } catch (error) {
                 console.error(error);
-                toast(`restore failed: ${error.message}`);
+                toast(`import failed: ${error.message}`);
             }
         },
     });
@@ -197,20 +207,40 @@ function backupRow() {
         if (picker.files[0]) chooseBackup(picker.files[0]);
         picker.value = "";
     });
-    return row("save backup", "Game saves, bookmarks and settings in one file. Keep it somewhere safe, like Drive. Site logins aren't included.",
-        el("div", { className: "actions" }, button("download", downloadBackup, "primary"), button("restore", () => picker.click()), picker));
+    return row("import and export data", "Game saves, settings, history, bookmarks, lists and scripts in one file. Keep it somewhere safe, like Drive. Site logins aren't included.",
+        el("div", { className: "actions" }, button("export data", downloadBackup, "primary"), button("import data", () => picker.click()), picker));
 }
 
-// ---------- browser ----------
+// ---------- privacy ----------
 
-function browserSection() {
+function historyToggle() {
+    const node = toggle("saveHistory");
+    node.setAttribute("aria-label", "save history");
+    node.addEventListener("click", () => {
+        if (settings.get("saveHistory")) return;
+        remove("session");
+        remove("gameRecent");
+        remove("musicRecent");
+        remove("musicSearches");
+        if (!history.list().length) return;
+        confirmDialog({
+            title: "clear what's already saved?",
+            message: `history is off now. you still have ${history.list().length} pages saved from before.`,
+            confirm: "clear them",
+            danger: true,
+            onConfirm: () => history.clear(),
+        });
+    });
+    return node;
+}
+
+function privacySection() {
     return [
-        row("search suggestions", "Show suggestions under the address bar and home search as you type.", toggle("suggestions")),
-        row("restore tabs", "Reopen the tabs you had open the next time you start.", toggle("restoreTabs")),
-        backupRow(),
+        row("save history", "Off means nothing new is written down: no history, reopened tabs, recently played games or songs. Sites can still keep their own cookies.", historyToggle()),
+        row("restore tabs", "Reopen your tabs the next time you start. Needs history to be on.", toggle("restoreTabs")),
         row("clear browsing history", "Removes every page from history on this device.", button("clear history", () => { history.clear(); toast("history cleared"); }, "danger")),
-        row("reset bookmarks", "Brings back the default bookmarks.", button("reset", () => { remove("bookmarks"); toast("bookmarks reset"); })),
         row("reset all settings", "Puts every setting back to its default.", button("reset settings", () => { write("settings", DEFAULTS); location.reload(); }, "danger")),
+        backupRow(),
     ];
 }
 
@@ -307,13 +337,50 @@ function cloakSection() {
     return [
         row("tab cloak", "Change the title and icon of this browser tab. Pick a preset or make your own.", el("div", { className: "stack-body" }, preview, search, chips, customFields), { stack: true }),
         row("about:blank cloak", "Opens JXMath inside a blank tab so the address stays hidden. The new tab uses your cloak.", button("open cloak", launchBlank, "primary")),
-        row("auto-launch", "On your first click, opens the cloak in a new tab and sends this one to your panic link. Needs popups allowed.", toggle("autoBlank")),
         row("panic key", "A shortcut that jumps this tab to another page instantly. Use ctrl or alt, or an F-key.", panicFields, { stack: true }),
-        row("anti-close", "Asks you to confirm before this tab can be closed.", toggle("antiClose")),
     ];
 }
 
-// ---------- games and proxy ----------
+// ---------- proxy and games ----------
+
+// Walks the same path a page load takes and says which step fails on this network.
+function connectionCheck(servers) {
+    const log = el("ul", { className: "check", role: "status" });
+    const step = (text) => {
+        const line = el("li", { textContent: text, className: "busy" });
+        log.append(line);
+        return (ok, result) => { line.className = ok ? "ok" : "bad"; line.textContent = result; };
+    };
+    const run = button("run check", async () => {
+        run.disabled = true;
+        log.replaceChildren();
+        try {
+            let done = step("checking the service worker...");
+            if (!navigator.serviceWorker) return done(false, "this browser has no service workers here (private windows and some school profiles turn them off). the proxy can't run without them.");
+            done(true, "service workers work");
+
+            done = step("trying each server...");
+            const results = await Promise.all(servers.list().map((url) => servers.probe(url)));
+            const up = results.filter((result) => result.ok).length;
+            if (!up) return done(false, "this network blocks every server in the list. school filters usually block by address, so add a wisp server of your own below.");
+            done(true, `${up} of ${results.length} servers answer`);
+
+            done = step("loading a test page through the proxy...");
+            try {
+                await Promise.race([
+                    proxy.fetchText("https://example.com/"),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error("it took too long")), 20_000)),
+                ]);
+                done(true, "the proxy works on this network");
+            } catch (error) {
+                done(false, `a server answers but pages don't load through it (${error.message}). add a different server or try another network.`);
+            }
+        } finally {
+            run.disabled = false;
+        }
+    }, "primary");
+    return el("div", { className: "stack-body" }, log, el("div", {}, run));
+}
 
 function proxySection() {
     const servers = proxy.servers;
@@ -358,11 +425,10 @@ function proxySection() {
     }));
 
     return [
+        row("not loading?", "Checks what your network is blocking and tells you what to do about it.", connectionCheck(servers), { stack: true }),
+        row("proxy servers", "JXMath uses the fastest server that answers and moves to the next one if it drops. Changes apply the next time you start.", el("div", { className: "stack-body" }, list, el("div", { className: "fields" }, field("add a wisp server", address), controls)), { stack: true }),
         adRow,
         row("adult sites", "Always blocked through the proxy, and search engines are kept on safe results.", el("span", { className: "hint", textContent: "always on" })),
-        row("game names", "Show the name when you hover over a cover.", toggle("overlay")),
-        row("detection noise", "Lays a noise layer over game screens to dodge AI-based detection. Results vary.", toggle("noise")),
-        row("proxy servers", "JXMath connects to the fastest server that answers and switches to the next one on its own if it drops. Changes apply the next time the browser starts.", el("div", { className: "stack-body" }, list, el("div", { className: "fields" }, field("add a wisp server", address), controls)), { stack: true }),
     ];
 }
 
@@ -373,47 +439,90 @@ function creditsSection() {
         { label: "oneko", note: "cat sprite", href: "https://github.com/adryd325/oneko.js" },
         { label: "hagezi", note: "ad and adult-site blocklists", href: "https://github.com/hagezi/dns-blocklists" },
         { label: "widgetbot", note: "chat embed", href: "https://widgetbot.io/" },
+        { label: "internet archive", note: "movies", href: "https://archive.org/" },
+        { label: "tvmaze", note: "show info", href: "https://www.tvmaze.com/" },
+        { label: "anilist", note: "anime info", href: "https://anilist.co/" },
+        { label: "audius", note: "music", href: "https://audius.co/" },
+        { label: "lrclib", note: "lyrics", href: "https://lrclib.net/" },
         { label: "mercury workshop", note: "scramjet and epoxy proxy", href: "https://github.com/mercuryworkshop/" },
     ];
     const entries = [...SOURCES.map((s) => ({ label: s.key, note: "game source", href: s.href })), ...support];
     const list = el("div", { className: "credits" }, ...entries.map((entry) => {
-        const link = el("a", { href: entry.href, target: "_blank", rel: "noopener noreferrer" }, el("h3", { textContent: entry.label }), el("p", { textContent: entry.note }));
+        const link = el("a", { href: entry.href, target: "_blank", rel: "noopener noreferrer" }, el("h4", { textContent: entry.label }), el("p", { textContent: entry.note }));
         return link;
     }));
     const owner = el("p", { className: "hint" }, "Developed by taz (");
     owner.append(el("a", { href: "https://github.com/jaxsonbunch", target: "_blank", rel: "noopener noreferrer", textContent: "github.com/jaxsonbunch" }), ")");
-    return [list, owner];
+    return [el("div", { className: "row stack" }, el("h4", { textContent: "built with" }), el("p", { textContent: "The projects and services this runs on." }), list, owner)];
 }
 
 const SECTIONS = [
-    ["appearance", appearance, "roller"], ["browser", browserSection, "browser"], ["cloak", cloakSection, "mask"],
-    ["games and proxy", proxySection, "joystick"], ["credits", creditsSection, "copyright"],
+    ["preferences", preferencesSection, "sliders"], ["appearance", appearance, "roller"], ["tab identity", cloakSection, "mask"],
+    ["privacy", privacySection, "lock"], ["advanced", proxySection, "browser"], ["credits", creditsSection, "copyright", "more"],
 ];
+// links and habits from the old section names
+const ALIASES = { looks: "appearance", browser: "preferences", cloak: "tab identity", proxy: "advanced" };
 
-const side = document.getElementById("side");
+const nav = document.getElementById("side");
 const holder = document.getElementById("sections");
+const query = document.getElementById("find");
+const none = document.getElementById("none");
 const sections = new Map();
+let open = "";
 
 function show(id) {
+    open = id;
+    query.value = "";
+    filter();
     for (const [name, node] of sections) {
         const on = name === id;
         node.hidden = !on;
         if (on) { node.classList.remove("enter"); void node.offsetWidth; node.classList.add("enter"); }
     }
-    for (const link of side.children) link.classList.toggle("current", link.dataset.id === id);
-    window.history.replaceState(null, "", `#${id}`);
+    for (const link of nav.querySelectorAll("[role=tab]")) link.setAttribute("aria-selected", link.dataset.id === id);
+    window.history.replaceState(null, "", `#${encodeURIComponent(id)}`);
 }
 
-for (const [name, build, glyph] of SECTIONS) {
-    const id = name.replace(/\W+/g, "-");
-    const section = el("section", { id, hidden: true });
-    section.append(el("h2", { textContent: name }), ...build());
-    sections.set(id, section);
-    holder.append(section);
-    const link = el("button", { className: "side-link", innerHTML: icon(glyph) });
-    link.append(el("span", { textContent: name }));
-    link.dataset.id = id;
-    link.addEventListener("click", () => show(id));
-    side.append(link);
+// Typing looks through every section at once.
+function filter() {
+    const words = query.value.trim().toLowerCase();
+    holder.classList.toggle("finding", Boolean(words));
+    let found = 0;
+    for (const [name, section] of sections) {
+        let inSection = 0;
+        for (const item of section.querySelectorAll(".row")) {
+            const text = `${name} ${item.querySelector("h4").textContent} ${item.querySelector("p").textContent}`.toLowerCase();
+            item.hidden = Boolean(words) && !text.includes(words);
+            if (!item.hidden) inSection += 1;
+        }
+        section.hidden = words ? !inSection : name !== open;
+        found += inSection;
+    }
+    none.hidden = !words || found > 0;
 }
-show(sections.has(location.hash.slice(1)) ? location.hash.slice(1) : sections.keys().next().value);
+
+function navButton(label, glyph, run) {
+    const link = el("button", { className: "tab-link", type: "button", innerHTML: icon(glyph) });
+    link.append(el("span", { textContent: label }));
+    link.addEventListener("click", run);
+    return link;
+}
+
+const more = [el("hr"), el("p", { className: "nav-title", textContent: "more" })];
+nav.append(el("p", { className: "nav-title", textContent: "settings" }));
+for (const [name, build, glyph, group] of SECTIONS) {
+    const section = el("section", { id: name.replace(" ", "-"), hidden: true });
+    section.append(el("h2", { textContent: name }), el("div", { className: "grid" }, ...build()));
+    sections.set(name, section);
+    holder.append(section);
+    const link = navButton(name, glyph, () => show(name));
+    link.role = "tab";
+    link.dataset.id = name;
+    if (group) more.push(link);
+    else nav.append(link);
+}
+nav.append(...more, navButton("extensions", "puzzle", () => shell.navigate("jxmath://extensions", { from: window })));
+query.addEventListener("input", filter);
+const hash = decodeURIComponent(location.hash.slice(1));
+const wanted = ALIASES[hash] ?? hash;
+show(sections.has(wanted) ? wanted : "preferences");

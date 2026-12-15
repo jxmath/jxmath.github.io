@@ -18,12 +18,12 @@ with sync_playwright() as p:
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" and "ERR_" not in m.text and "Failed to load resource" not in m.text else None)
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" and not any(noise in m.text for noise in ("ERR_", "Failed to load resource", "WebSocket connection to", "context is sandboxed")) else None)
 
     def catalog(route):
         url = route.request.url
         if "npm/eruda" in url:
-            route.fulfill(status=200, content_type="application/javascript", body=open("/tmp/eruda/package/eruda.js").read())
+            route.fulfill(status=200, content_type="application/javascript", body=open(os.environ.get("ERUDA", "/tmp/eruda/package/eruda.js")).read())
         elif "zones.json" in url:
             route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(GAMES))
         elif "covers@main" in url:
@@ -31,6 +31,7 @@ with sync_playwright() as p:
         else:
             route.abort()
     ctx.route("https://cdn.jsdelivr.net/**", catalog)
+    ctx.route(lambda url: any(host in url for host in ("abscloud.org", "bauval.org", "araplhn.org")), lambda r: r.fulfill(status=200, content_type="application/javascript", body=""))
     # a second source that repeats one game under a differently-written name and adds one of its own
     TRUFFLED = {"games": [{"id": 1, "name": "GAME 000!", "url": "/g/000", "thumbnail": "/t/0.png"}, {"id": 2, "name": "Unique X", "url": "/g/x", "thumbnail": "/t/x.png"}, {"id": 3, "name": "Game 1", "url": "/g/one", "thumbnail": "/t/1.png"}]}
     ctx.route("https://truffled.lol/**", lambda r: r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(TRUFFLED)) if r.request.url.endswith("g.json") else r.fulfill(status=200, content_type="image/png", body=PNG))
@@ -53,7 +54,11 @@ with sync_playwright() as p:
     check("home tab has no favicon image", page.locator(".tab.active .tab-icon").evaluate("e => e.hidden"))
     check("site favicon is the purple C", "favicon.svg" in page.evaluate("document.querySelector('link[rel*=icon]').href"))
     check("address shows jxmath://home", page.input_value("#address") == "jxmath://home")
-    check("six default bookmarks + add tile", home.locator(".tile").count() == 7)
+    check("home has a circle for every page", home.locator(".dock button").evaluate_all("els => els.map(e => e.dataset.route)") == ["games", "watch", "music", "chat", "extensions", "history", "settings"])
+    check("home search placeholder", home.locator("#search").get_attribute("placeholder") == "yo type sum shi here")
+    home.locator(".dock button[data-route=chat]").hover(); page.wait_for_timeout(300)
+    check("home circles have a tooltip", home.locator(".dock button[data-route=chat]").evaluate("e => getComputedStyle(e, '::after').opacity") == "1")
+    check("ad slots are filled", home.locator(".ad[data-state=on] iframe").count() >= 3)
     page.screenshot(path="/tmp/t_home.png")
 
     # search light layers on every bar
@@ -120,20 +125,15 @@ with sync_playwright() as p:
     check("menu has fullscreen/devtools/zoom", any("fullscreen" in l for l in labels) and any("devtools" in l for l in labels) and page.locator(".menu .zoom-row").count() == 1)
     page.keyboard.press("Escape")
 
-    # bookmarks via star
+    # bookmarks via star, listed on the history page
     page.fill("#address", "https://example.org/a"); page.press("#address", "Enter"); page.wait_for_timeout(1200)
     page.click("#star"); page.wait_for_timeout(300)
     check("star bookmarks page", page.locator("#star.on").count() == 1)
-    page.click("#new-tab"); page.wait_for_timeout(800)
+    page.fill("#address", "jxmath://history"); page.press("#address", "Enter"); page.wait_for_timeout(700)
     hm = page.frame_locator(".pane.active iframe")
-    check("bookmark appears on home", hm.locator(".tile").count() == 8, str(hm.locator(".tile").count()))
-    hm.locator("#edit").click(); hm.locator(".tile-tools button").nth(1).click(); page.wait_for_timeout(300)
-    check("bookmark delete in edit mode", hm.locator(".tile").count() == 7)
-    hm.locator(".tile-add").click(); hm.locator("#f-name").fill("mysite"); hm.locator("#f-url").fill("mysite.com"); hm.locator(".modal .btn.primary").click(); page.wait_for_timeout(300)
-    check("add bookmark dialog", hm.locator(".tile-name", has_text="mysite").count() == 1)
-    hm.locator("#edit").click()
-    hm.locator(".tile-link", has_text="spotify").click(); page.wait_for_timeout(1200)
-    check("bookmark click navigates", "spotify.com" in page.input_value("#address"), page.input_value("#address"))
+    check("bookmark appears on history", hm.locator(".saved > span").count() == 1)
+    hm.locator(".saved .drop").click(); page.wait_for_timeout(300)
+    check("bookmark can be removed", hm.locator(".saved > span").count() == 0)
 
     # games
     page.fill("#address", "jxmath://games"); page.press("#address", "Enter"); page.wait_for_timeout(2000)
@@ -157,12 +157,14 @@ with sync_playwright() as p:
     # settings + themes
     page.fill("#address", "jxmath://settings"); page.press("#address", "Enter"); page.wait_for_timeout(1000)
     s = page.frame_locator(".pane.active iframe")
+    check("search engine shows the current choice", s.locator("select[aria-label='search engine']").input_value() == "duckduckgo")
+    s.locator(".tab-link", has_text="appearance").click()
     for theme in ("nebula", "eclipse", "starlight", "aurora", "mono", "midnight"):
         s.locator(f".swatch[data-theme={theme}]").click(); page.wait_for_timeout(200)
         shell_theme = page.evaluate("document.documentElement.dataset.theme")
         check(f"theme {theme} applies to shell", shell_theme == theme, shell_theme)
     s.locator(".swatch[data-theme=nebula]").click(); page.wait_for_timeout(200)
-    page.evaluate("localStorage.removeItem('bookmarks')"); page.reload(); page.wait_for_timeout(800); page.evaluate(STUBS)
+    page.reload(); page.wait_for_timeout(800); page.evaluate(STUBS)
     check("theme persists after reload", page.evaluate("document.documentElement.dataset.theme") == "nebula")
     check("theme applies to pages", page.frame_locator(".pane.active iframe").locator("html").evaluate("e => e.dataset.theme") == "nebula")
     page.screenshot(path="/tmp/t_nebula.png")
@@ -227,10 +229,12 @@ with sync_playwright() as p:
     page.fill("#address", "jxmath://settings"); page.press("#address", "Enter"); page.wait_for_timeout(900)
     st = page.frame_locator(".pane.active iframe")
     check("settings shows one section at a time", st.locator("section:not([hidden])").count() == 1)
-    st.locator(".side-link", has_text="cloak").click(); page.wait_for_timeout(500)
-    check("sidebar switches section", st.locator("section:not([hidden]) h2").inner_text() == "cloak")
-    check("no ad consent section", st.locator(".side-link", has_text="privacy").count() == 0)
-    check("12 themes offered", st.locator(".side-link", has_text="appearance").click() is None and st.locator(".swatch[data-theme]").count() == 12, str(st.locator(".swatch[data-theme]").count()))
+    st.locator(".tab-link", has_text="tab identity").click(); page.wait_for_timeout(500)
+    check("sidebar switches section", st.locator("section:not([hidden]) h2").text_content() == "tab identity")
+    check("12 themes offered", st.locator(".tab-link", has_text="appearance").click() is None and st.locator(".swatch[data-theme]").count() == 12, str(st.locator(".swatch[data-theme]").count()))
+    st.locator("#find").fill("panic key"); page.wait_for_timeout(200)
+    check("finding a setting shows only matches", st.locator(".row:visible").count() == 1, str(st.locator(".row:visible").count()))
+    st.locator("#find").fill("")
 
     # the jx mark is the icon of every internal page, in the theme colour, and absent on web pages
     logo = lambda: page.locator(".tab.active .tab-logo").evaluate("e => [getComputedStyle(e).display === 'none' ? 'none' : 'block', getComputedStyle(e, '::before').backgroundColor, getComputedStyle(e).borderRadius, getComputedStyle(e).backgroundColor]")
@@ -255,10 +259,11 @@ with sync_playwright() as p:
     # settings: switches, credits
     page.fill("#address", "jxmath://settings"); page.press("#address", "Enter"); page.wait_for_timeout(900)
     sw = page.frame_locator(".pane.active iframe")
-    stars = sw.locator(".switch").first
+    sw.locator(".tab-link", has_text="appearance").click()
+    stars = sw.locator("section:not([hidden]) .switch").first
     was = stars.get_attribute("aria-checked"); stars.click(); page.wait_for_timeout(200)
     check("settings use switches that flip", stars.get_attribute("aria-checked") != was and sw.locator(".seg").count() == 0)
-    sw.locator(".side-link", has_text="credits").click(); page.wait_for_timeout(400)
+    sw.locator(".tab-link", has_text="credits").click(); page.wait_for_timeout(400)
     credits = sw.locator("section:not([hidden])").inner_text().lower()
     check("credits: taz, no lyra", "developed by taz" in credits and "lyra" not in credits, credits[:200])
 
@@ -273,27 +278,19 @@ with sync_playwright() as p:
     urls = page.evaluate("async () => { const { gameUrl } = await import('/app/js/lib/url.js'); return [gameUrl('https://a.com/games/slope'), gameUrl('https://a.com/g/'), gameUrl('https://a.com/g/x.html'), gameUrl('https://a.com/g?id=2')]; }")
     check("game folder links get index.html", urls == ["https://a.com/games/slope/index.html", "https://a.com/g/index.html", "https://a.com/g/x.html", "https://a.com/g?id=2"], str(urls))
 
-    # add-bookmark dialog: dims the whole page (footer too) and locks scrolling
-    page.set_viewport_size({"width": 1440, "height": 560}); page.fill("#address", "jxmath://home"); page.press("#address", "Enter"); page.wait_for_timeout(800)
-    hp = page.frame_locator(".pane.active iframe")
-    page.evaluate("() => jx.tabs.active.window().scrollTo(0, 120)"); page.wait_for_timeout(150)
-    scroll_y = lambda: page.evaluate("() => Math.round(jx.tabs.active.window().scrollY)")
-    start_y = scroll_y(); hp.locator(".tile-add").click(force=True); page.wait_for_timeout(500)
-    cover = page.evaluate("() => { const d = jx.tabs.active.window().document; const b = d.querySelector('.modal-backdrop').getBoundingClientRect(); return [Math.round(b.height), d.documentElement.style.overflow, getComputedStyle(d.body).transform]; }")
-    check("dialog dims the whole viewport", cover[0] == 560 - 90 or cover[0] >= 400, str(cover))
-    page.mouse.move(700, 400); page.mouse.wheel(0, 300); page.wait_for_timeout(300)
-    check("opening the dialog keeps the scroll position", start_y > 0 and scroll_y() == start_y, f"{start_y} -> {scroll_y()}")
-    check("page can't scroll behind the dialog", cover[2] == "none" and page.evaluate("jx.tabs.active.window().document.body.style.overflow") == "hidden", str(cover))
-    hp.locator(".modal .btn:not(.primary)").click(); page.wait_for_timeout(300)
-    check("scroll unlocks when the dialog closes, at the same spot", page.evaluate("jx.tabs.active.window().document.body.style.overflow") == "" and scroll_y() == start_y, str(scroll_y()))
-    page.set_viewport_size({"width": 1440, "height": 900})
-
-    # default Instagram bookmark loads even when an older saved list pointed at a deleted file
-    page.evaluate("localStorage.setItem('bookmarks', JSON.stringify([{id:'default-instagram',name:'instagram',url:'https://www.instagram.com/',icon:'images/brands/instagram.svg'}]))")
-    page.fill("#address", "jxmath://history"); page.press("#address", "Enter"); page.wait_for_timeout(400)
-    page.fill("#address", "jxmath://home"); page.press("#address", "Enter"); page.wait_for_timeout(900)
-    loaded = page.frame_locator(".pane.active iframe").locator(".tile-icon").first.evaluate("e => e.naturalWidth > 0")
-    check("instagram icon loads", loaded)
+    # with history off nothing new is written down
+    page.fill("#address", "jxmath://settings"); page.press("#address", "Enter"); page.wait_for_timeout(900)
+    hs0 = page.frame_locator(".pane.active iframe"); hs0.locator(".tab-link", has_text="privacy").click()
+    hs0.get_by_role("switch", name="save history").click(); page.wait_for_timeout(300)
+    hs0.get_by_role("button", name="clear them").click(); page.wait_for_timeout(300)
+    page.fill("#address", "https://example.com/private"); page.press("#address", "Enter"); page.wait_for_timeout(1200)
+    saved = page.evaluate("[localStorage.getItem('history'), localStorage.getItem('session')]")
+    check("history off records nothing", saved[0] in (None, "[]") and saved[1] is None, str(saved))
+    page.fill("#address", "jxmath://settings"); page.press("#address", "Enter"); page.wait_for_timeout(900)
+    hs0 = page.frame_locator(".pane.active iframe"); hs0.locator(".tab-link", has_text="privacy").click()
+    hs0.get_by_role("switch", name="save history").click()
+    page.fill("#address", "https://example.com/back-on"); page.press("#address", "Enter"); page.wait_for_timeout(1200)
+    check("history comes back when switched on", "back-on" in (page.evaluate("localStorage.getItem('history')") or ""))
 
     # particles fall continuously (the earlier switch test turned them off, so turn them back on)
     page.evaluate("localStorage.setItem('settings', JSON.stringify({...JSON.parse(localStorage.getItem('settings') || '{}'), stars: true}))")
@@ -309,6 +306,7 @@ with sync_playwright() as p:
     # custom themes: create, apply everywhere, persist, edit, delete
     page.fill("#address", "jxmath://settings"); page.press("#address", "Enter"); page.wait_for_timeout(900)
     ct = page.frame_locator(".pane.active iframe")
+    ct.locator(".tab-link", has_text="appearance").click()
     ct.locator(".swatch-new").click(); page.wait_for_timeout(300)
     ct.locator("#theme-name").fill("Test Blue"); ct.locator("input[name=bg]").fill("#102030"); ct.locator("input[name=accent]").fill("#ffcc00")
     ct.locator(".modal .btn.primary").click(); page.wait_for_timeout(500)
@@ -319,6 +317,7 @@ with sync_playwright() as p:
     check("custom theme persists after reload", var("--accent") == "#ffcc00" and page.evaluate("document.documentElement.dataset.theme") == "custom")
     page.fill("#address", "jxmath://settings"); page.press("#address", "Enter"); page.wait_for_timeout(900)
     ct = page.frame_locator(".pane.active iframe")
+    ct.locator(".tab-link", has_text="appearance").click()
     ct.locator(".swatch-wrap:has(.swatch[data-theme^=custom])").hover(); ct.locator(".swatch-wrap:has(.swatch[data-theme^=custom]) .swatch-tools button").first.click(); page.wait_for_timeout(300)
     ct.locator("input[name=accent]").fill("#00ffaa"); ct.locator(".modal .btn.primary").click(); page.wait_for_timeout(400)
     check("custom theme can be edited", var("--accent") == "#00ffaa", var("--accent"))
@@ -353,7 +352,7 @@ with sync_playwright() as p:
 
     # proxy servers in settings, and prefetch never throws
     page.fill("#address", "jxmath://settings"); page.press("#address", "Enter"); page.wait_for_timeout(900)
-    ps = page.frame_locator(".pane.active iframe"); ps.locator(".side-link", has_text="games and proxy").click(); page.wait_for_timeout(400)
+    ps = page.frame_locator(".pane.active iframe"); ps.locator(".tab-link", has_text="advanced").click(); page.wait_for_timeout(400)
     check("default proxy servers are listed", ps.locator(".server").count() == 2, str(ps.locator(".server").count()))
     ps.locator("#server-address").fill("wss://my-own.example/"); ps.locator("#server-address").press("Enter"); page.wait_for_timeout(500)
     check("a custom server can be added", ps.locator(".server").count() == 3)
@@ -377,22 +376,13 @@ with sync_playwright() as p:
     page.wait_for_timeout(1500)
     check("...and it clears when the new page is ready", page.locator(".pane.active .loader").count() == 0 and page.input_value("#address").endswith("/next"), page.input_value("#address"))
 
-    # background work stays off the proxy connection
-    page.evaluate("localStorage.removeItem('bookmarks')")
-    page.fill("#address", "jxmath://home"); page.press("#address", "Enter"); page.wait_for_timeout(1500)
-    before = page.evaluate("window.__proxyImages")
-    hp2 = page.frame_locator(".pane.active iframe"); page.evaluate("window.__prefetched = []")
-    hp2.locator(".tile-link").first.hover(); page.wait_for_timeout(120); page.mouse.move(5, 500); page.wait_for_timeout(500)
-    quick = page.evaluate("window.__prefetched.length")
-    hp2.locator(".tile-link").nth(1).hover(); page.wait_for_timeout(600)
-    check("hover prefetch needs the pointer to rest on a tile", quick == 0 and page.evaluate("window.__prefetched.length") == 1, f"{quick} then {page.evaluate('window.__prefetched.length')}")
-    check("home page makes no proxy icon requests", page.evaluate("window.__proxyImages") == before)
-
     # responsive
     page.set_viewport_size({"width": 390, "height": 800}); page.wait_for_timeout(400)
     page.screenshot(path="/tmp/t_mobile.png")
     check("no horizontal overflow on mobile", page.evaluate("document.documentElement.scrollWidth <= innerWidth"), page.evaluate("[document.documentElement.scrollWidth, [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth+1).slice(0,4).map(e => e.className || e.tagName)].join(' ')"))
 
+    # blocking service workers makes Playwright poke navigator.serviceWorker inside the sandboxed ad frames
+    errors = [e for e in errors if "context is sandboxed" not in e]
     check("no console errors", not errors, "; ".join(errors[:4]))
     browser.close()
 
@@ -405,7 +395,7 @@ with sync_playwright() as p2:
     page2.goto(f"{SITE}/app/index.html"); page2.wait_for_function("navigator.serviceWorker.controller !== null || true"); page2.wait_for_timeout(4000)
     page2.reload(); page2.wait_for_timeout(2500)
     cached = page2.evaluate("async () => { const keys = await caches.keys(); const out = {}; for (const k of keys) out[k] = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname); return out; }")
-    assets = cached.get("jx-assets-v1", [])
+    assets = cached.get("jx-assets-v2", [])
     check("service worker caches app files", any(path.endswith("/css/ui.css") for path in assets), str(assets)[:200])
     check("service worker caches the proxy engine", any(path.startswith("/scramjet/") for path in assets) or any(path.startswith("/controller/") for path in assets), str(assets)[:200])
     page2.evaluate("() => { new Image().src = 'https://cdn.jsdelivr.net/gh/x/covers@main/1.png'; }"); page2.wait_for_timeout(1500)

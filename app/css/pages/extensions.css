@@ -1,0 +1,47 @@
+@import url("settings.css");
+
+.extensions {
+    position: relative;
+    z-index: 1;
+    width: min(760px, 100%);
+    margin: 0 auto;
+    padding: 28px 24px 48px;
+}
+
+.extensions header p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.extensions h1,
+.extensions h2 {
+    margin: 0 0 4px;
+    font-weight: 500;
+}
+
+.extensions .own {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 32px;
+}
+
+.extensions .row .actions {
+    align-items: center;
+}
+
+.script {
+    width: min(620px, 100%);
+}
+
+.script textarea {
+    width: 100%;
+    min-height: 110px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border: 0;
+    border-radius: var(--r-s);
+    color: var(--text);
+    font: 0.85rem ui-monospace, monospace;
+    resize: vertical;
+}

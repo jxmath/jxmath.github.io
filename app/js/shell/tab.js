@@ -1,11 +1,12 @@
 import { proxy } from "../lib/proxy.js";
-import { ROUTES, gameUrl, hostOf, originOf, pageUrl, realUrlFromPath, resolveInput, routeUrl } from "../lib/url.js";
+import { ROUTES, gameUrl, hostOf, needsDrm, originOf, pageUrl, realUrlFromPath, resolveInput, routeUrl } from "../lib/url.js";
 import { history } from "../lib/history.js";
 import { declaredIcon, faviconFor, quickFavicon } from "../lib/favicons.js";
 import { createCat } from "../lib/cat.js";
 import { createLoader } from "../lib/loader.js";
 import { read, write } from "../lib/store.js";
 import { toast } from "../lib/ui.js";
+import { applyExtensions } from "../lib/extensions.js";
 
 const LOAD_TIMEOUT_MS = 45_000; // Lyra's game load timeout
 const ERROR_TITLES = new Set(["404!!", "Folio", "Error"]); // pages game hosts serve when a game is missing
@@ -73,7 +74,7 @@ export class Tab {
     // ---------- navigation ----------
 
     /** Navigates this tab. Pass { game } to launch a game (shown as jxmath://games/<name>). */
-    open(input, { game, replace = false } = {}) {
+    open(input, { game, replace = false, defer = false } = {}) {
         const entry = entryFor(input, game);
         if (entry.route === "devtools" && this.index >= 0) {
             this.manager.devtools.toggle(this);
@@ -86,7 +87,20 @@ export class Tab {
             this.entries.splice(this.index + 1, Infinity, entry);
             this.index = this.entries.length - 1;
         }
+        if (entry.kind === "web" && needsDrm(entry.url)) toast("this site uses DRM, so its videos won't play through a proxy", 4500);
+        this.healed = false;
+        // a restored tab waits until it's looked at, so a refresh doesn't load everything at once
+        this.pending = defer;
+        if (defer) return this.manager.changed(this);
         return this.load();
+    }
+
+    /** Puts back a saved back/forward list without loading the pages in it. */
+    restore(stack, index) {
+        this.entries = stack.map((url) => entryFor(url));
+        this.index = Math.min(Math.max(index, 0), this.entries.length - 1);
+        this.pending = true;
+        this.manager.changed(this);
     }
 
     /** Reloads after a failure. Once every copy of a game has failed, retry starts around again. */
@@ -135,6 +149,7 @@ export class Tab {
     async load() {
         const entry = this.entry;
         if (!entry) return;
+        this.pending = false;
         const token = ++this.token;
         this.begin();
         this.replaceNext = entry.kind === "web";
@@ -197,6 +212,18 @@ export class Tab {
         const win = this.window();
         if (!win || win.location.href === "about:blank") return;
 
+        // the service worker couldn't match this address to a tab: load it again with the live connection, once
+        if (win.document.querySelector('meta[name="jx-lost"]')) {
+            if (this.healed) return this.fail("the proxy lost this page. retry, or refresh the whole site.");
+            this.healed = true;
+            return this.load();
+        }
+        const errorBack = win.document.querySelector("[data-back]");
+        if (errorBack && win.document.querySelector('meta[name="jx-error"]')) {
+            errorBack.onclick = () => (this.canGoBack ? this.back() : this.open(routeUrl("home")));
+            win.document.querySelector("[data-retry]").onclick = () => this.load();
+        }
+
         const status = win.performance?.getEntriesByType?.("navigation")[0]?.responseStatus ?? 0;
         if (this.isGame && (status >= 400 || ERROR_TITLES.has(win.document.title?.trim()) || win.document.querySelector('meta[name="jx-error"], meta[name="jx-blocked"][content="porn"]'))) {
             return this.failGame("this game couldn't be loaded. the host may be down.");
@@ -212,6 +239,7 @@ export class Tab {
         this.manager.emit("load", this);
 
         const entry = this.entry;
+        if (entry?.kind === "web" && !entry.game) applyExtensions(win, entry.url);
         if (entry?.game && entry.tried) {
             write("gameCopies", { ...read("gameCopies", {}), [entry.game.id]: copiesOf(entry.game)[entry.copy] });
             entry.tried = 0;
@@ -226,7 +254,8 @@ export class Tab {
         if (!win || !entry || entry.kind !== "web") return;
 
         const real = realUrlFromPath(win.location.pathname);
-        if (real && real !== entry.url) this.followNavigation(real);
+        if (!real) return; // still showing the previous (internal) page
+        if (real !== entry.url) this.followNavigation(real, win);
 
         const title = win.document.title;
         if (title && title !== this.entry.title) {
@@ -237,9 +266,13 @@ export class Tab {
     }
 
     // The page moved itself (a link, a script, or a redirect). Redirects during our own load replace the entry; later moves add one.
-    followNavigation(real) {
+    followNavigation(real, win) {
         const entry = this.entry;
-        if (this.replaceNext || entry.game) {
+        const traversed = win.performance?.getEntriesByType?.("navigation")[0]?.type === "back_forward";
+        const step = traversed ? [-1, 1].find((offset) => this.entries[this.index + offset]?.url === real) : undefined;
+        if (step) {
+            this.index += step; // the browser's own back or forward button
+        } else if (this.replaceNext || entry.game) {
             entry.url = real;
             entry.display = real;
         } else {
@@ -328,6 +361,11 @@ export class Tab {
         cat.set("error");
         const message = Object.assign(document.createElement("p"), { textContent: this.error });
         const row = Object.assign(document.createElement("div"), { className: "row" });
+        const extra = (text, run) => {
+            const node = Object.assign(document.createElement("button"), { className: "btn", textContent: text });
+            node.addEventListener("click", run);
+            row.append(node);
+        };
         const retry = Object.assign(document.createElement("button"), { className: "btn primary", textContent: "retry" });
         retry.addEventListener("click", () => this.retry());
         row.append(retry);
@@ -335,6 +373,9 @@ export class Tab {
             const games = Object.assign(document.createElement("button"), { className: "btn", textContent: "back to games" });
             games.addEventListener("click", () => this.open(routeUrl("games")));
             row.append(games);
+        } else {
+            if (this.canGoBack) extra("go back", () => this.back());
+            extra("proxy settings", () => this.open(`${routeUrl("settings")}`));
         }
         this.overlay.replaceChildren(cat.element, message, row);
         this.overlay.hidden = false;
@@ -351,6 +392,9 @@ export class Tab {
 
     snapshot() {
         const entry = this.entry;
-        return entry ? { url: entry.url, game: entry.game, pinned: this.pinned } : null;
+        if (!entry) return null;
+        const stack = entry.game ? undefined : this.entries.filter((item) => !item.game).map((item) => item.url);
+        const index = entry.game ? 0 : this.entries.filter((item) => !item.game).indexOf(entry);
+        return { url: entry.url, game: entry.game, pinned: this.pinned, stack, index };
     }
 }

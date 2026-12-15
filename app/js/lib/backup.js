@@ -1,9 +1,9 @@
-// Save backup: game saves, bookmarks and settings in one file, to survive a wiped Chromebook or a new domain.
+// Export and import: everything you made or saved, in one file, to survive a wiped Chromebook or a new domain.
 // Proxied sites keep their data in this origin, localStorage under "host@key" and IndexedDB as "origin@name".
 // Only game hosts are copied, so a backup never carries site logins, and restoring one can't write anywhere else.
 import { read } from "./store.js";
 
-const SITE_KEYS = ["settings", "bookmarks", "gameFavorites", "gameRecent", "gameCopies", "customCloak", "tabCloak"];
+const SITE_KEYS = ["settings", "bookmarks", "history", "extensions", "watchList", "musicLikes", "musicPlaylists", "musicSaved", "wispServers", "gameFavorites", "gameRecent", "gameCopies", "customCloak", "tabCloak"];
 const GAME_DOMAINS = ["selenite.cc", "truffled.lol", "wasm.rip", "gn-math.dev"];
 const LOGIN_HOSTS = /(^|\.)(discord|google|youtube|instagram|tiktok|spotify|twitch|microsoft|github|roblox)\.(com|tv)$/; // never restored, whatever a file says
 const ASSET_CACHES = /UnityCache|cache/i; // downloaded game files, not progress: large and fetched again anyway
@@ -162,16 +162,27 @@ export async function readBackup(file) {
         data = JSON.parse(await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).text());
     } catch { /* not gzip, or not JSON */ }
     if (data?.app !== "jxmath" || data.version !== 1 || !data.site || !data.saves || !Array.isArray(data.databases)) {
-        throw new Error("that isn't a JXMath backup file");
+        throw new Error("that isn't a JXMath export file");
     }
     return data;
+}
+
+// a file someone sent you shouldn't start running code: imported scripts arrive switched off
+function disarm(text) {
+    try {
+        const data = JSON.parse(text);
+        const own = new Set((data.custom ?? []).map((item) => item.id));
+        return JSON.stringify({ ...data, on: (data.on ?? []).filter((id) => !own.has(id)) });
+    } catch {
+        return "{}";
+    }
 }
 
 /** Writes a backup into this browser. Anything the file doesn't mention is left alone. */
 export async function restoreBackup(data) {
     // the backed-up catalog hosts let a fresh browser, which has no game list yet, take everything back
     const hosts = new Set([...gameHosts(), ...(data.hosts ?? []).filter((host) => !LOGIN_HOSTS.test(host))]);
-    for (const key of SITE_KEYS) if (typeof data.site[key] === "string") localStorage.setItem(key, data.site[key]);
+    for (const key of SITE_KEYS) if (typeof data.site[key] === "string") localStorage.setItem(key, key === "extensions" ? disarm(data.site[key]) : data.site[key]);
     for (const [key, value] of Object.entries(data.saves)) if (isGameKey(key, hosts) && typeof value === "string") localStorage.setItem(key, value);
     for (const database of data.databases) if (isGameDatabase(database.name, hosts)) await restoreDatabase(database);
 }

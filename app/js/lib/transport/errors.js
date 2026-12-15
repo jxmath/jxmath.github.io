@@ -29,5 +29,5 @@ export function errorPage(remote, kind) {
     return `<!doctype html><meta charset="utf-8"><meta name="jx-error" content="${kind}"><title>${escape(title)}</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;background:#11131c;color:#c9d4f2;font:16px system-ui,sans-serif;text-align:center}
 h1{margin:0;color:#c9c8f5;font-size:1.6rem}p{margin:0;max-width:44ch;color:#9aa0bd}button{margin-top:6px;min-width:160px;padding:10px 24px;background:#c4c3f6;border:0;border-radius:999px;color:#14152a;font:inherit;cursor:pointer}</style>
-<h1>${escape(title)}</h1><p>${escape(detail)}</p><button onclick="location.reload()">try again</button><button onclick="history.back()">go back</button>`;
+<h1>${escape(title)}</h1><p>${escape(detail)}</p><button data-retry onclick="location.reload()">try again</button><button data-back onclick="history.back()">go back</button>`;
 }

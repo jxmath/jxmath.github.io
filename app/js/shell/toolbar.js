@@ -79,7 +79,10 @@ export function createToolbar(tabs, actions) {
         showMenu([
             { label: "home", icon: "home", run: () => actions.goTo("home") },
             { label: "games", icon: "gamepad", run: () => actions.goTo("games") },
+            { label: "watch", icon: "m-tv", run: () => actions.goTo("watch") },
+            { label: "music", icon: "m-note", run: () => actions.goTo("music") },
             { label: "chat", icon: "chat", run: () => actions.goTo("chat") },
+            { label: "extensions", icon: "m-grid", run: () => actions.goTo("extensions") },
             { label: "history", icon: "history", shortcut: "Ctrl+H", run: () => actions.goTo("history") },
             { label: "settings", icon: "gear", run: () => actions.goTo("settings") },
             "-",

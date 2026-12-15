@@ -15,11 +15,17 @@
 
 <body>
     <main class="settings">
-        <nav class="side" aria-label="settings sections" id="side"></nav>
-        <div class="content" id="content">
-            <aside class="ad" data-ad="settings-top"></aside>
-            <div id="sections"></div>
-            <aside class="ad" data-ad="settings-bottom"></aside>
+        <label class="find">
+            <svg class="icon"><use href="../images/icons.svg#search"/></svg>
+            <input type="text" id="find" placeholder="find a setting" autocomplete="off" spellcheck="false" aria-label="find a setting">
+        </label>
+        <div class="layout">
+            <nav class="menu" role="tablist" aria-label="settings sections" id="side"></nav>
+            <div class="panel">
+                <div id="sections"></div>
+                <p class="hint" id="none" hidden>no setting matches that</p>
+                <aside class="ad" data-ad="settings-bottom"></aside>
+            </div>
         </div>
     </main>
     <script type="module" src="../js/pages/settings.js"></script>

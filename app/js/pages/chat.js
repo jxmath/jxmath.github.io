@@ -1,4 +1,4 @@
-import { bootPage } from "./boot.js";
+import { bootPage, go } from "./boot.js";
 import { createCat } from "../lib/cat.js";
 
 bootPage({ stars: false });
@@ -6,6 +6,8 @@ bootPage({ stars: false });
 const SERVER = "1562304871661576252";
 const CHANNEL = "1563766828403134524";
 const GIVE_UP_MS = 12_000;
+const INVITE = "https://discord.gg/7C8ykGV3YT";
+const SCRIPT = "https://cdn.jsdelivr.net/npm/@widgetbot/html-embed";
 
 const box = document.getElementById("embed");
 
@@ -16,8 +18,14 @@ function overlay(state, message) {
     element.append(cat.element);
     if (state === "error") {
         const retry = Object.assign(document.createElement("button"), { className: "btn primary", textContent: "retry" });
-        retry.addEventListener("click", mount);
-        element.append(retry);
+        retry.addEventListener("click", () => {
+            // the widget's script may be what failed, so fetch it again as well
+            if (!customElements.get("widgetbot")) document.head.append(Object.assign(document.createElement("script"), { src: SCRIPT }));
+            mount();
+        });
+        const open = Object.assign(document.createElement("button"), { className: "btn", textContent: "open discord" });
+        open.addEventListener("click", () => go(INVITE, { newTab: true }));
+        element.append(retry, open);
     }
     return element;
 }
@@ -34,6 +42,7 @@ function mount() {
     const watcher = setInterval(() => {
         const frame = embed.shadowRoot?.querySelector("iframe") ?? embed.querySelector("iframe");
         if (frame) {
+            loading.querySelector(".cat-text")?.replaceChildren("almost there...");
             clearInterval(watcher);
             frame.addEventListener("load", () => loading.remove(), { once: true });
             setTimeout(() => loading.remove(), 4000);

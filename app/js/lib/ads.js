@@ -5,28 +5,38 @@ const wide = () => matchMedia(ADS.wideQuery).matches;
 function loadProviderScripts() {
     if (document.documentElement.dataset.adScripts) return;
     document.documentElement.dataset.adScripts = "on";
-    for (const src of ADS.scripts) document.head.append(Object.assign(document.createElement("script"), { src, async: true }));
+    for (const src of ADS.scripts) {
+        const script = Object.assign(document.createElement("script"), { src, async: true });
+        script.dataset.cfasync = "false";
+        document.head.append(script);
+    }
 }
 
 // Banner code runs in a sandboxed frame with no access to this site's storage or DOM.
 // Clicks open in a new tab, so an ad can never navigate the browser away.
-function bannerFrame({ key, width, height }) {
+function bannerFrame({ key, width, height, script, container }) {
     const frame = document.createElement("iframe");
     frame.width = width;
     frame.height = height;
     frame.title = "advertisement";
     frame.loading = "lazy";
     frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
-    frame.srcdoc = `<!doctype html><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;overflow:hidden;background:transparent}</style>
-<script>atOptions={'key':'${key}','format':'iframe','height':${height},'width':${width},'params':{}};<\/script>
-<script src="${ADS.invokeHost}/${key}/invoke.js"><\/script>`;
+    const body = container
+        ? `<div id="${container}"></div><script async data-cfasync="false" src="${script}"><\/script>`
+        : `<script>atOptions={'key':'${key}','format':'iframe','height':${height},'width':${width},'params':{}};<\/script>
+<script data-cfasync="false" src="${ADS.invokeHost}/${key}"><\/script>`;
+    frame.srcdoc = `<!doctype html><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;overflow:hidden;background:transparent}</style>${body}`;
     return frame;
 }
 
 function fill(slot) {
     const [wideUnit, narrowUnit = wideUnit] = ADS.placements[slot.dataset.ad] ?? [];
-    const unit = ADS.units[wide() ? wideUnit : narrowUnit];
-    const signature = unit?.key ? unit.key : "";
+    const rail = slot.classList.contains("rail");
+    const fits = !rail || matchMedia(ADS.railQuery).matches;
+    // a window too short for the tall unit gets the short one
+    const name = rail && wideUnit === "skyscraper" && innerHeight < 640 ? "halfsky" : wide() ? wideUnit : narrowUnit;
+    const unit = fits ? ADS.units[name] : null;
+    const signature = unit?.key ?? "";
     if (slot.dataset.filled === signature) return;
     slot.dataset.filled = signature;
 
@@ -39,16 +49,52 @@ function fill(slot) {
     slot.style.setProperty("--ad-h", `${unit.height}px`);
     const box = Object.assign(document.createElement("div"), { className: "ad-box" });
     box.append(bannerFrame(unit));
-    slot.replaceChildren(Object.assign(document.createElement("span"), { className: "ad-label", textContent: "advertisement" }), box);
+    const parts = [Object.assign(document.createElement("span"), { className: "ad-label", textContent: "advertisement" }), box];
+    if (ADS.smartLink) {
+        parts.push(Object.assign(document.createElement("a"), { className: "ad-link", href: ADS.smartLink, target: "_blank", rel: "noopener noreferrer sponsored", textContent: "sponsored link" }));
+    }
+    slot.replaceChildren(...parts);
+}
+
+// An ad blocker either hides anything that looks like an ad or refuses the ad server's requests.
+async function blocked() {
+    const bait = Object.assign(document.createElement("div"), { className: "adsbox ad-banner ad-placement pub_300x250", textContent: "\u00a0" });
+    bait.style.cssText = "position:absolute;left:-999px;width:10px;height:10px";
+    document.body.append(bait);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    const style = getComputedStyle(bait);
+    const hidden = !bait.offsetHeight || style.display === "none" || style.visibility === "hidden";
+    bait.remove();
+    if (hidden) return true;
+    try {
+        await fetch(`${ADS.invokeHost}/${ADS.units.mobile.key}`, { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(4000) });
+        return false;
+    } catch (error) {
+        return error.name !== "TimeoutError"; // a slow network isn't a blocker
+    }
+}
+
+let checked = null;
+
+function addRails() {
+    document.body.classList.add("has-rails");
+    return ["left", "right"].map((side) => {
+        const rail = Object.assign(document.createElement("aside"), { className: `ad rail ${side}` });
+        rail.dataset.ad = `rail-${side}`;
+        document.body.append(rail);
+        return rail;
+    });
 }
 
 /**
- * Fills every `<aside class="ad" data-ad="placement">` under `root`. Space is reserved from the unit's size
- * before the ad loads, and slots refill when the viewport crosses the wide/narrow breakpoint.
+ * Fills every `<aside class="ad" data-ad="placement">` under `root`, plus the two side rails when asked.
+ * With an ad blocker on, nothing is drawn and no space is kept.
+ * Space is reserved from the unit's size before the ad loads, and slots refill when the screen crosses a breakpoint.
  */
-export function mountAds(root = document) {
-    const slots = [...root.querySelectorAll("[data-ad]")];
+export async function mountAds(root = document, { rails = false } = {}) {
+    if (await (checked ??= blocked())) return;
+    const slots = [...root.querySelectorAll("[data-ad]"), ...(rails ? addRails() : [])];
     const refresh = () => { loadProviderScripts(); slots.forEach(fill); };
     refresh();
-    matchMedia(ADS.wideQuery).addEventListener("change", refresh);
+    for (const query of [ADS.wideQuery, ADS.railQuery]) matchMedia(query).addEventListener("change", refresh);
 }

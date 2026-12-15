@@ -3,6 +3,7 @@
 /* ---------- buttons and fields ---------- */
 
 .btn {
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -376,6 +377,7 @@ select.input option {
     margin: 16px auto;
 }
 
+.ad:empty,
 .ad[data-state="off"] {
     display: none;
 }
@@ -393,6 +395,34 @@ select.input option {
     max-width: 100%;
     min-height: var(--ad-h, 90px);
     overflow: hidden;
+}
+
+.ad-link {
+    color: var(--muted);
+    font-size: 0.72rem;
+}
+
+.ad.rail {
+    position: fixed;
+    top: 50%;
+    z-index: 5;
+    width: 160px;
+    margin: 0;
+    translate: 0 -50%;
+}
+
+.ad.rail.left {
+    left: 8px;
+}
+
+.ad.rail.right {
+    right: 8px;
+}
+
+@media (min-width: 1280px) {
+    body.has-rails {
+        padding-inline: 176px;
+    }
 }
 
 .ad-box iframe {

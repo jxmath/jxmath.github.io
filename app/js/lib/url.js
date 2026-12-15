@@ -3,7 +3,10 @@ import { searchUrl } from "./settings.js";
 export const ROUTES = {
     home: { label: "jaxsons math", page: "pages/home.html" },
     games: { label: "games", page: "pages/games.html" },
+    watch: { label: "watch", page: "pages/watch.html" },
+    music: { label: "music", page: "pages/music.html" },
     chat: { label: "chat", page: "pages/chat.html" },
+    extensions: { label: "extensions", page: "pages/extensions.html" },
     settings: { label: "settings", page: "pages/settings.html" },
     history: { label: "history", page: "pages/history.html" },
     devtools: { label: "devtools" }, // a docked panel on the current tab, not a page
@@ -13,7 +16,7 @@ export const ROUTES = {
 const ALIASES = { new: "home", newtab: "home", blank: "home" };
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 const LOCAL_HOST = /^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\])(:\d+)?([/?#]|$)/i;
-const DOMAIN = /^[^\s/?#]+\.[a-z]{2,}(:\d+)?([/?#]|$)/i;
+const DOMAIN = /^[^\s/?#@]+\.(\p{L}{2,}|xn--[a-z0-9-]+)\.?(:\d+)?([/?#]|$)/iu;
 const PROXY_PATH = /^\/~\/sj\/[^/]+\/[^/]+\/(.+)$/;
 
 export const routeUrl = (route) => `jxmath://${route}`;
@@ -28,14 +31,21 @@ export function resolveInput(value) {
         if (ROUTES[name] && name !== "notfound") return { kind: "route", route: name, url: routeUrl(name) };
         if (/^jxmath:\/\//i.test(text)) return { kind: "route", route: "notfound", url: text };
     }
-    if (/^(javascript|data|file|blob):/i.test(text)) return { kind: "web", url: searchUrl(text), searched: true };
-    if (SCHEME.test(text)) return { kind: "web", url: text };
+    const search = () => ({ kind: "web", url: searchUrl(text), searched: true });
+    const web = (address) => { try { return { kind: "web", url: new URL(address) && address }; } catch { return search(); } };
+    if (/^(javascript|data|file|blob):/i.test(text)) return search();
+    // only web addresses can go through the proxy; ftp://, chrome:// and friends get searched instead
+    if (SCHEME.test(text)) return /^https?:\/\//i.test(text) ? web(text) : search();
     if (!/\s/.test(text)) {
-        if (LOCAL_HOST.test(text)) return { kind: "web", url: `http://${text}` };
-        if (DOMAIN.test(text)) return { kind: "web", url: `https://${text}` };
+        if (LOCAL_HOST.test(text)) return web(`http://${text}`);
+        if (DOMAIN.test(text)) return web(`https://${text}`);
     }
-    return { kind: "web", url: searchUrl(text), searched: true };
+    return search();
 }
+
+// Sites that need DRM to play anything. They load, but their video player won't work through any web proxy.
+const DRM = /(^|\.)(netflix\.com|disneyplus\.com|hulu\.com|primevideo\.com|max\.com|peacocktv\.com|paramountplus\.com)$/;
+export const needsDrm = (url) => { try { return DRM.test(new URL(url).hostname); } catch { return false; } };
 
 /** The proxy serves pages under /~/sj/<id>/<id>/<encoded real url>; this recovers the real one. */
 export function realUrlFromPath(pathname) {

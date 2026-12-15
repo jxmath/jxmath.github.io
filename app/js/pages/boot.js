@@ -16,7 +16,7 @@ export function bootPage({ stars = true } = {}) {
     followSettings();
     if (stars) startStars();
     enhanceSearchBars();
-    mountAds();
+    mountAds(document, { rails: true });
     document.addEventListener("keydown", (event) => shell?.tabs.keydown(event), true);
 }
 

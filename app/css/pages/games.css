@@ -31,8 +31,11 @@
     background-size: 16px;
 }
 
+/* the bar itself is surface-2, so focus has to stay lighter than that or the pill vanishes */
+.games-search select:focus,
 .games-search select:focus-visible {
-    background-color: var(--surface-2);
+    background-color: var(--surface-3);
+    outline: none;
 }
 
 .games-search select option {

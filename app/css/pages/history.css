@@ -112,3 +112,19 @@
     color: var(--muted);
     text-align: center;
 }
+
+.saved {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.saved span {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.saved .drop {
+    padding: 0 10px;
+}
