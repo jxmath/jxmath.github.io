@@ -145,7 +145,7 @@ function create() {
         },
 
         /**
-         * Quietly opens a connection to a site the visitor is likely to open next (a hovered bookmark, say), so the
+         * Quietly opens a connection to a site the visitor is likely to open next (a hovered game, say), so the
          * real navigation starts with the handshake done. Only runs once the engine is ready, once per site per minute.
          */
         async prefetch(url) {

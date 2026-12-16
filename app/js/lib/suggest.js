@@ -1,6 +1,5 @@
-// Suggestions under a search bar: matches from your bookmarks and history first, then DuckDuckGo's free autocomplete.
+// Suggestions under a search bar: matches from your history first, then DuckDuckGo's free autocomplete.
 // Suggestions are fetched directly when the endpoint allows it, otherwise through the proxy transport.
-import { bookmarks } from "./bookmarks.js";
 import { quickFavicon } from "./favicons.js";
 import { history } from "./history.js";
 import { icon } from "./icons.js";
@@ -44,7 +43,6 @@ function localMatches(query) {
     const needle = query.toLowerCase();
     const seen = new Set();
     const sites = [
-        ...bookmarks.list().map((item) => ({ title: item.name, url: item.url })),
         ...history.list().map((item) => ({ title: item.title, url: item.url })),
     ];
     const matches = [];

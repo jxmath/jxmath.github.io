@@ -145,6 +145,18 @@ export class Tab {
         this.finish();
     }
 
+    /** Hands the keyboard to the page, so arrow keys and the space bar reach a game instead of going nowhere. */
+    focusPage() {
+        if (this.manager.active !== this) return;
+        const held = document.activeElement;
+        // someone typing in the address bar (or any field out here) keeps the keyboard
+        if (held && held !== this.iframe && held.matches?.("input, textarea, select, [contenteditable]")) return;
+        try {
+            this.iframe.focus({ preventScroll: true });
+            this.window()?.focus();
+        } catch { /* the page is between loads */ }
+    }
+
     /** Loads the current entry into the iframe. */
     async load() {
         const entry = this.entry;
@@ -237,6 +249,7 @@ export class Tab {
         this.finish();
         this.replaceNext = false;
         this.manager.emit("load", this);
+        this.focusPage();
 
         const entry = this.entry;
         if (entry?.kind === "web" && !entry.game) applyExtensions(win, entry.url);

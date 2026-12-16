@@ -76,9 +76,9 @@ async function blocked() {
 
 let checked = null;
 
-function addRails() {
+function addRails(sides) {
     document.body.classList.add("has-rails");
-    return ["left", "right"].map((side) => {
+    return sides.map((side) => {
         const rail = Object.assign(document.createElement("aside"), { className: `ad rail ${side}` });
         rail.dataset.ad = `rail-${side}`;
         document.body.append(rail);
@@ -87,13 +87,13 @@ function addRails() {
 }
 
 /**
- * Fills every `<aside class="ad" data-ad="placement">` under `root`, plus the two side rails when asked.
+ * Fills every `<aside class="ad" data-ad="placement">` under `root`, plus side rails when asked (true for both, or a list of sides).
  * With an ad blocker on, nothing is drawn and no space is kept.
  * Space is reserved from the unit's size before the ad loads, and slots refill when the screen crosses a breakpoint.
  */
 export async function mountAds(root = document, { rails = false } = {}) {
     if (await (checked ??= blocked())) return;
-    const slots = [...root.querySelectorAll("[data-ad]"), ...(rails ? addRails() : [])];
+    const slots = [...root.querySelectorAll("[data-ad]"), ...(rails ? addRails(rails === true ? ["left", "right"] : rails) : [])];
     const refresh = () => { loadProviderScripts(); slots.forEach(fill); };
     refresh();
     for (const query of [ADS.wideQuery, ADS.railQuery]) matchMedia(query).addEventListener("change", refresh);

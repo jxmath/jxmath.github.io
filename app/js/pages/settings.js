@@ -1,4 +1,4 @@
-import { bootPage, shell } from "./boot.js";
+import { bootPage } from "./boot.js";
 import { settings, THEMES, SEARCH_ENGINES, DEFAULTS } from "../lib/settings.js";
 import { proxy } from "../lib/proxy.js";
 import { SOURCES } from "../lib/games.js";
@@ -9,10 +9,11 @@ import { createBackup, readBackup, restoreBackup } from "../lib/backup.js";
 import { confirmDialog, toast } from "../lib/ui.js";
 import { icon } from "../lib/icons.js";
 import { mockup, readTokens, setTokens } from "../lib/theme.js";
+import { createEnginePicker } from "../lib/engines.js";
 import { openThemeEditor } from "./themeEditor.js";
 import { launchBlank, comboOf } from "../shell/cloak.js";
 
-bootPage();
+bootPage({ rails: ["right"] });
 
 const MAX_CUSTOM_THEMES = 8;
 
@@ -52,8 +53,6 @@ const button = (text, onClick, kind = "") => { const b = el("button", { classNam
 // ---------- appearance ----------
 
 function appearance() {
-    const swatches = el("div", { className: "swatches" });
-
     // built-in themes (minus deleted ones, with any edits) followed by the ones made here
     function themes() {
         const { customThemes, themeEdits, hiddenThemes } = settings.all();
@@ -63,42 +62,33 @@ function appearance() {
         ];
     }
 
-    function swatch(theme) {
-        const wrap = el("div", { className: "swatch-wrap" });
-        const pick = el("button", { className: "swatch", ariaLabel: `${theme.name} theme` });
-        pick.dataset.theme = theme.id;
+    const picker = el("select", { className: "input select" });
+    picker.setAttribute("aria-label", "theme");
+    picker.addEventListener("change", () => settings.set("theme", picker.value));
+
+    const edit = button("edit", () => {
+        const theme = themes().find((entry) => entry.id === settings.get("theme"));
+        if (!theme) return;
+        // a built-in theme keeps its colours in css, so read them back off a throwaway preview
         const preview = mockup();
         if (theme.tokens) setTokens(preview, theme.tokens);
         else preview.dataset.theme = theme.id;
-        pick.append(preview, el("span", { className: "label", textContent: theme.name }));
-        pick.addEventListener("click", () => settings.set("theme", theme.id));
-        wrap.append(pick, swatchTools(theme, preview));
-        return wrap;
-    }
-
-    function swatchTools(theme, preview) {
-        const tools = el("div", { className: "swatch-tools" });
-        const tool = (glyph, label, run) => {
-            const node = el("button", { ariaLabel: label, title: label, innerHTML: icon(glyph) });
-            node.addEventListener("click", run);
-            tools.append(node);
-        };
-        tool("edit", `edit ${theme.name}`, () => {
-            const tokens = theme.custom?.tokens ?? readTokens(preview);
-            const current = theme.custom ?? { name: theme.name, bg: tokens.bg, accent: tokens.accent, tokens };
-            openThemeEditor({ theme: current, onSave: theme.custom ? saveCustom : (edit) => saveEdit(theme.id, edit) });
+        const tokens = theme.custom?.tokens ?? readTokens(preview);
+        const current = theme.custom ?? { name: theme.name, bg: tokens.bg, accent: tokens.accent, tokens };
+        openThemeEditor({ theme: current, onSave: theme.custom ? saveCustom : (change) => saveEdit(theme.id, change) });
+    });
+    const remove = button("delete", () => {
+        const theme = themes().find((entry) => entry.id === settings.get("theme"));
+        if (!theme) return;
+        confirmDialog({
+            title: `delete "${theme.name}"?`,
+            message: theme.custom ? "this theme will be removed from this device." : 'you can bring it back with "restore default themes".',
+            confirm: "delete",
+            danger: true,
+            onConfirm: () => deleteTheme(theme),
         });
-        if (themes().length > 1) {
-            tool("trash", `delete ${theme.name}`, () => confirmDialog({
-                title: `delete "${theme.name}"?`,
-                message: theme.custom ? "this theme will be removed from this device." : 'you can bring it back with "restore default themes".',
-                confirm: "delete",
-                danger: true,
-                onConfirm: () => deleteTheme(theme),
-            }));
-        }
-        return tools;
-    }
+    }, "danger");
+    const create = button("create theme", () => openThemeEditor({ onSave: saveCustom }));
 
     function deleteTheme({ id, custom }) {
         const active = settings.get("theme") === id;
@@ -125,22 +115,18 @@ function appearance() {
 
     function render() {
         const { theme, customThemes, themeEdits, hiddenThemes } = settings.all();
-        const nodes = themes().map(swatch);
-        if (customThemes.length < MAX_CUSTOM_THEMES) {
-            const create = el("button", { className: "swatch swatch-new", textContent: "+ create theme" });
-            create.addEventListener("click", () => openThemeEditor({ onSave: saveCustom }));
-            nodes.push(create);
-        }
-        swatches.replaceChildren(...nodes);
-        for (const node of swatches.querySelectorAll(".swatch[data-theme]")) node.classList.toggle("active", node.dataset.theme === theme);
+        const all = themes();
+        picker.replaceChildren(...all.map(({ id, name }) => new Option(name, id)));
+        picker.value = theme;
+        remove.hidden = all.length < 2;
+        create.hidden = customThemes.length >= MAX_CUSTOM_THEMES;
         restore.hidden = !hiddenThemes.length && !Object.keys(themeEdits).length;
     }
     settings.watch(render);
     render();
 
-
     return [
-        row("theme", "Pick one or make your own. It changes the whole browser right away.", el("div", { className: "stack-body" }, swatches, el("div", {}, restore)), { stack: true }),
+        row("theme", "Pick one from the list or make your own. It changes the whole browser right away.", el("div", { className: "stack-body" }, el("div", { className: "theme-row" }, picker, edit, remove, create), el("div", {}, restore)), { stack: true }),
         row("particles", "Soft flakes that drift down behind the pages.", toggle("stars")),
         row("custom cursor", "Swap the default pointer for a custom one.", toggle("cursor")),
         row("home message", "The line of text under the title on the home page.", toggle("messages")),
@@ -149,13 +135,8 @@ function appearance() {
 }
 
 function preferencesSection() {
-    const engine = el("select", { className: "input select" });
-    engine.setAttribute("aria-label", "search engine");
-    for (const [id, { name }] of Object.entries(SEARCH_ENGINES)) engine.append(new Option(name.toLowerCase(), id));
-    engine.value = settings.get("searchEngine");
-    engine.addEventListener("change", () => settings.set("searchEngine", engine.value));
     return [
-        row("search engine", "Used when you type something that isn't a web address.", engine),
+        row("search engine", "Used when you type something that isn't a web address.", createEnginePicker({ named: true })),
         row("search suggestions", "Suggestions under the address bar and home search as you type.", toggle("suggestions")),
         row("prevent closing", "Asks you to confirm before this tab can be closed.", toggle("antiClose")),
         row("auto-launch", "On your first click, opens the cloak in a new tab and sends this one to your panic link. Needs popups allowed.", toggle("autoBlank")),
@@ -207,7 +188,7 @@ function backupRow() {
         if (picker.files[0]) chooseBackup(picker.files[0]);
         picker.value = "";
     });
-    return row("import and export data", "Game saves, settings, history, bookmarks, lists and scripts in one file. Keep it somewhere safe, like Drive. Site logins aren't included.",
+    return row("import and export data", "Game saves, settings, history, lists and scripts in one file. Keep it somewhere safe, like Drive. Site logins aren't included.",
         el("div", { className: "actions" }, button("export data", downloadBackup, "primary"), button("import data", () => picker.click()), picker));
 }
 
@@ -323,7 +304,7 @@ function cloakSection() {
         panicKey.blur();
     });
     const panicUrl = input("panic-url", { placeholder: DEFAULTS.panicUrl, value: settings.get("panicUrl") });
-    const panicFields = el("div", { className: "fields" }, field("shortcut", panicKey), field("go to", panicUrl),
+    const panicFields = el("div", { className: "fields single" }, field("shortcut", panicKey), field("go to", panicUrl),
         el("div", { className: "actions" }, button("clear key", () => { settings.set("panicKey", ""); panicKey.value = ""; }),
             button("save link", () => {
                 const text = panicUrl.value.trim();
@@ -337,7 +318,7 @@ function cloakSection() {
     return [
         row("tab cloak", "Change the title and icon of this browser tab. Pick a preset or make your own.", el("div", { className: "stack-body" }, preview, search, chips, customFields), { stack: true }),
         row("about:blank cloak", "Opens JXMath inside a blank tab so the address stays hidden. The new tab uses your cloak.", button("open cloak", launchBlank, "primary")),
-        row("panic key", "A shortcut that jumps this tab to another page instantly. Use ctrl or alt, or an F-key.", panicFields, { stack: true }),
+        row("panic key", "A shortcut that jumps this tab to another page instantly. Use ctrl or alt, or an F-key.", panicFields),
     ];
 }
 
@@ -362,7 +343,7 @@ function connectionCheck(servers) {
             done = step("trying each server...");
             const results = await Promise.all(servers.list().map((url) => servers.probe(url)));
             const up = results.filter((result) => result.ok).length;
-            if (!up) return done(false, "this network blocks every server in the list. school filters usually block by address, so add a wisp server of your own below.");
+            if (!up) return done(false, "this network blocks every server in the list. school filters usually block by address, so add a wisp server of your own below (the wisp-server folder in the repo has one you can deploy for free).");
             done(true, `${up} of ${results.length} servers answer`);
 
             done = step("loading a test page through the proxy...");
@@ -442,8 +423,10 @@ function creditsSection() {
         { label: "internet archive", note: "movies", href: "https://archive.org/" },
         { label: "tvmaze", note: "show info", href: "https://www.tvmaze.com/" },
         { label: "anilist", note: "anime info", href: "https://anilist.co/" },
-        { label: "audius", note: "music", href: "https://audius.co/" },
+        { label: "soundcloud", note: "music", href: "https://soundcloud.com/" },
+        { label: "audius", note: "music backup", href: "https://audius.co/" },
         { label: "lrclib", note: "lyrics", href: "https://lrclib.net/" },
+        { label: "greasy fork", note: "extension store", href: "https://greasyfork.org/" },
         { label: "mercury workshop", note: "scramjet and epoxy proxy", href: "https://github.com/mercuryworkshop/" },
     ];
     const entries = [...SOURCES.map((s) => ({ label: s.key, note: "game source", href: s.href })), ...support];
@@ -451,14 +434,14 @@ function creditsSection() {
         const link = el("a", { href: entry.href, target: "_blank", rel: "noopener noreferrer" }, el("h4", { textContent: entry.label }), el("p", { textContent: entry.note }));
         return link;
     }));
-    const owner = el("p", { className: "hint" }, "Developed by taz (");
-    owner.append(el("a", { href: "https://github.com/jaxsonbunch", target: "_blank", rel: "noopener noreferrer", textContent: "github.com/jaxsonbunch" }), ")");
+    const owner = el("p", { className: "hint" }, "Developed by ");
+    owner.append(el("a", { href: "https://github.com/jaxsonbunch", target: "_blank", rel: "noopener noreferrer", textContent: "taz" }));
     return [el("div", { className: "row stack" }, el("h4", { textContent: "built with" }), el("p", { textContent: "The projects and services this runs on." }), list, owner)];
 }
 
 const SECTIONS = [
-    ["preferences", preferencesSection, "sliders"], ["appearance", appearance, "roller"], ["tab identity", cloakSection, "mask"],
-    ["privacy", privacySection, "lock"], ["advanced", proxySection, "browser"], ["credits", creditsSection, "copyright", "more"],
+    ["preferences", preferencesSection], ["appearance", appearance], ["tab identity", cloakSection],
+    ["privacy", privacySection], ["advanced", proxySection], ["credits", creditsSection, "more"],
 ];
 // links and habits from the old section names
 const ALIASES = { looks: "appearance", browser: "preferences", cloak: "tab identity", proxy: "advanced" };
@@ -481,6 +464,7 @@ function show(id) {
     }
     for (const link of nav.querySelectorAll("[role=tab]")) link.setAttribute("aria-selected", link.dataset.id === id);
     window.history.replaceState(null, "", `#${encodeURIComponent(id)}`);
+    window.scrollTo(0, 0);
 }
 
 // Typing looks through every section at once.
@@ -501,27 +485,20 @@ function filter() {
     none.hidden = !words || found > 0;
 }
 
-function navButton(label, glyph, run) {
-    const link = el("button", { className: "tab-link", type: "button", innerHTML: icon(glyph) });
-    link.append(el("span", { textContent: label }));
-    link.addEventListener("click", run);
-    return link;
-}
-
 const more = [el("hr"), el("p", { className: "nav-title", textContent: "more" })];
-nav.append(el("p", { className: "nav-title", textContent: "settings" }));
-for (const [name, build, glyph, group] of SECTIONS) {
-    const section = el("section", { id: name.replace(" ", "-"), hidden: true });
+for (const [name, build, group] of SECTIONS) {
+    // no id: one that matched the #address fragment would make the browser scroll to the section
+    const section = el("section", { hidden: true });
     section.append(el("h2", { textContent: name }), el("div", { className: "grid" }, ...build()));
     sections.set(name, section);
     holder.append(section);
-    const link = navButton(name, glyph, () => show(name));
-    link.role = "tab";
+    const link = el("button", { className: "tab-link", type: "button", role: "tab", textContent: name });
     link.dataset.id = name;
+    link.addEventListener("click", () => show(name));
     if (group) more.push(link);
     else nav.append(link);
 }
-nav.append(...more, navButton("extensions", "puzzle", () => shell.navigate("jxmath://extensions", { from: window })));
+nav.append(...more);
 query.addEventListener("input", filter);
 const hash = decodeURIComponent(location.hash.slice(1));
 const wanted = ALIASES[hash] ?? hash;

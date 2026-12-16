@@ -12,11 +12,15 @@ if (window.parent === window) {
 
 export const shell = window.parent.jx;
 
-export function bootPage({ stars = true } = {}) {
+// every page opens at its top, whatever the last one was scrolled to
+history.scrollRestoration = "manual";
+addEventListener("load", () => scrollTo(0, 0));
+
+export function bootPage({ stars = true, rails = true } = {}) {
     followSettings();
     if (stars) startStars();
     enhanceSearchBars();
-    mountAds(document, { rails: true });
+    mountAds(document, { rails });
     document.addEventListener("keydown", (event) => shell?.tabs.keydown(event), true);
 }
 

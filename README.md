@@ -9,15 +9,15 @@ luh calm proxy site i made for school
 
 ## features
 - thousands of games across multiple sources
-- peak ahh proxy with tabs, history, bookmarks and devtools
+- peak ahh proxy with tabs, history and devtools
 - watch: old movies, show and anime info, trailers and links to where they stream
-- music that keeps playing while you browse, with synced lyrics, playlists and a queue
-- extensions: built in ones, plus your own scripts and styles
+- music from SoundCloud (Audius as a backup) that keeps playing while you browse, with synced lyrics, playlists and a queue
+- extension store with thousands of userscripts from Greasy Fork, plus built in ones and your own
 - built-in ad and tracker blocking
 - chat page with the jx-math discord server built in
 - tab cloaks, about:blank and a panic key
 - history can be switched off
-- a connection check for when your network is blocking stuff
+- a connection check for when your network is blocking stuff, and a server you can host yourself
 - export and import all your data
 - 12 themes or make your own
 
@@ -27,6 +27,12 @@ npm install
 npm run dev
 ```
 `npm run check` makes sure nothing obvious is broken before you push.
+
+## your own server for school wifi
+school filters block the shared wisp servers by address. the `wisp-server` folder is one you can put on your own address, which isn't on any list:
+1. make a free account on a node host like render, and deploy this repo with the `wisp-server` folder as the root (`render.yaml` is in there)
+2. copy the address it gives you, change `https://` to `wss://`
+3. settings, advanced, servers, paste it and hit add
 
 ## license
 this project is licensed under the [MIT license](LICENSE)!

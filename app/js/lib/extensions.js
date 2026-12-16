@@ -1,6 +1,8 @@
-// Add-ons for proxied pages: a few built in, plus your own scripts and styles. They run when a page finishes loading.
+// Add-ons for proxied pages: a few built in, ones from the store, and your own scripts and styles.
+// They run when a page finishes loading.
 import { read, watch, write } from "./store.js";
 import { hostOf } from "./url.js";
+import { runsOn, wrap } from "./userscripts.js";
 
 const KEY = "extensions";
 
@@ -66,7 +68,7 @@ export const BUILT_IN = [
     },
 ];
 
-const load = () => ({ on: [], custom: [], ...read(KEY, {}) });
+const load = () => ({ on: [], custom: [], installed: [], ...read(KEY, {}) });
 
 /** "*" or blank is every site; otherwise a site name, which also covers its subdomains. */
 export function matches(pattern, url) {
@@ -91,21 +93,40 @@ export const extensions = {
         else data.custom[at] = item;
         return write(KEY, data);
     },
+    /** Adds or updates a script from the store, switched on when it's new. False when storage is full. */
+    install(item) {
+        const data = load();
+        const at = data.installed.findIndex((other) => other.id === item.id);
+        if (at < 0) {
+            data.installed.push(item);
+            data.on.push(item.id);
+        } else {
+            data.installed[at] = item;
+        }
+        return write(KEY, data);
+    },
     remove(id) {
         const data = load();
-        write(KEY, { on: data.on.filter((other) => other !== id), custom: data.custom.filter((item) => item.id !== id) });
+        const keep = (item) => item.id !== id;
+        write(KEY, { on: data.on.filter((other) => other !== id), custom: data.custom.filter(keep), installed: data.installed.filter(keep) });
     },
 };
 
+const addScript = (win, code) => (win.document.body ?? win.document.documentElement).append(Object.assign(win.document.createElement("script"), { textContent: code }));
+
 export function applyExtensions(win, url) {
-    const { on, custom } = load();
-    const active = [...BUILT_IN.filter((item) => on.includes(item.id)), ...custom.filter((item) => on.includes(item.id))];
+    const { on, custom, installed } = load();
+    const active = [...BUILT_IN, ...installed, ...custom].filter((item) => on.includes(item.id));
     for (const item of active) {
-        if (!matches(item.match, url)) continue;
         try {
+            if (item.code) {
+                if (runsOn(item, url)) addScript(win, wrap(item));
+                continue;
+            }
+            if (!matches(item.match, url)) continue;
             if (item.run) { item.run(win); continue; }
             if (item.css) addStyle(win.document, item.css);
-            if (item.js) win.document.body?.append(Object.assign(win.document.createElement("script"), { textContent: `(() => {\n${item.js}\n})();` }));
+            if (item.js) addScript(win, `(() => {\n${item.js}\n})();`);
         } catch (error) {
             console.warn(`extension "${item.name}" failed on this page: ${error.message}`);
         }

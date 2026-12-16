@@ -1,5 +1,6 @@
 import { bootPage, go } from "./boot.js";
 import { anime, movies, shows } from "../lib/media.js";
+import { proxiedImage } from "../lib/net.js";
 import { read, write } from "../lib/store.js";
 import { openModal } from "../lib/ui.js";
 
@@ -30,7 +31,6 @@ function open(item) {
     const dialog = el("div", { className: "modal details" });
     dialog.setAttribute("role", "dialog");
     dialog.setAttribute("aria-modal", "true");
-    const player = el("div");
     const actions = el("div", { className: "modal-actions" });
     let close;
     const button = (text, run, extra = "") => {
@@ -39,15 +39,7 @@ function open(item) {
         actions.append(node);
     };
 
-    if (item.embed) {
-        button(item.embedLabel ?? "play", (node) => {
-            const frame = el("iframe", { src: item.embed, allowFullscreen: true, title: item.title });
-            frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture";
-            player.replaceChildren(frame);
-            node.remove();
-        }, "primary");
-        button("player blocked? open in a tab", () => go(item.embed, { newTab: true }));
-    }
+    if (item.embed) button(item.embedLabel ?? "play", () => { close(); go(item.embed, { newTab: true }); }, "primary");
     for (const link of item.links) button(link.label, () => go(link.url, { newTab: true }));
     const listed = () => saved().some((other) => other.key === item.key);
     button(listed() ? "remove from my list" : "add to my list", (node) => {
@@ -60,7 +52,6 @@ function open(item) {
 
     dialog.append(
         el("h2", { textContent: item.year ? `${item.title} (${item.year})` : item.title }),
-        player,
         el("p", { className: "meta", textContent: item.meta ?? "" }),
         el("p", { textContent: item.summary.slice(0, 700) || "no description for this one" }),
         actions,
@@ -70,7 +61,7 @@ function open(item) {
 
 function poster(item) {
     const art = item.art ? el("img", { src: item.art, alt: "", loading: "lazy", referrerPolicy: "no-referrer" }) : el("div", { className: "blank" });
-    if (item.art) art.addEventListener("error", () => art.replaceWith(el("div", { className: "blank" })), { once: true });
+    if (item.art) proxiedImage(art, () => art.replaceWith(el("div", { className: "blank" })));
     const card = el("button", { className: "poster", title: item.title }, art, el("span", { textContent: item.title }));
     card.addEventListener("click", () => open(item));
     return card;

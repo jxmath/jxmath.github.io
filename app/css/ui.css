@@ -211,6 +211,47 @@ select.input option {
     color: var(--muted);
 }
 
+/* the large bar at the top of a page: the same size everywhere */
+.search-bar.page-search {
+    width: min(720px, 100%);
+    height: 52px;
+    margin-inline: auto;
+    padding: 0 8px 0 20px;
+    gap: 12px;
+}
+
+.search-bar.page-search > .icon {
+    color: var(--soft);
+}
+
+/* a row of pill tabs */
+.pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.pills button {
+    padding: 6px 18px;
+    background: var(--surface);
+    border: 0;
+    border-radius: var(--radius-bar);
+    color: var(--soft);
+    transition: background var(--motion-control) var(--motion-ease);
+}
+
+.pills button:hover {
+    background: var(--surface-2);
+}
+
+.pills button[aria-selected="true"],
+.pills button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
 /* ---------- loading cat (Lyra's footer sprite) ---------- */
 
 .cat-status {
@@ -559,4 +600,129 @@ body:not(.shell) > main {
     flex: none;
     border-radius: 3px;
     object-fit: contain;
+}
+
+/* search engine picker */
+.engine-picker {
+    position: relative;
+    z-index: 30;
+    flex: none;
+}
+
+.engine-button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--text);
+}
+
+.engine-logo {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    background: var(--surface-3);
+    border-radius: 50%;
+}
+
+.engine-logo img {
+    width: 20px;
+    height: 20px;
+}
+
+.engine-logo b {
+    color: var(--accent);
+    font-size: 0.85rem;
+}
+
+.engine-button:hover .engine-logo,
+.engine-button[aria-expanded="true"] .engine-logo {
+    background: color-mix(in srgb, var(--text) 18%, var(--surface-3));
+}
+
+.engine-menu {
+    position: absolute;
+    top: calc(100% + 14px);
+    left: -12px;
+    z-index: 80;
+    display: grid;
+    gap: 2px;
+    min-width: 190px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-m);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    animation: rise var(--motion-control) var(--ease);
+}
+
+.engine-menu[hidden] {
+    display: none;
+}
+
+.engine-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 7px 10px;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 0.92rem;
+    text-align: left;
+}
+
+.engine-option:hover,
+.engine-option:focus-visible {
+    background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.engine-option[aria-selected="true"] {
+    color: var(--accent);
+}
+
+/* the settings version: logo, name and a caret in a normal field */
+.engine-picker.named .engine-button {
+    justify-content: flex-start;
+    width: min(320px, 100%);
+    height: 40px;
+    padding: 0 12px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: var(--r-m);
+    transition: border-color var(--motion-control) var(--motion-ease);
+}
+
+.engine-picker.named .engine-button:hover,
+.engine-picker.named .engine-button[aria-expanded="true"] {
+    border-color: var(--accent);
+}
+
+.engine-picker.named .engine-logo {
+    width: 24px;
+    height: 24px;
+}
+
+.engine-picker.named .engine-name {
+    flex: 1;
+    text-align: left;
+}
+
+.engine-picker.named .engine-caret .icon {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+}
+
+.engine-picker.named .engine-menu {
+    left: 0;
+    top: calc(100% + 6px);
+    width: min(320px, 100%);
 }

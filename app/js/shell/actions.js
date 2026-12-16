@@ -1,4 +1,3 @@
-import { bookmarks } from "../lib/bookmarks.js";
 import { routeUrl } from "../lib/url.js";
 import { toast } from "../lib/ui.js";
 import { launchBlank, panic } from "./cloak.js";
@@ -30,12 +29,6 @@ export function createActions(tabs, devtools) {
             const entry = active()?.entry;
             if (!entry) return;
             try { await navigator.clipboard.writeText(entry.display); toast("link copied"); } catch { toast("couldn't copy the link"); }
-        },
-        bookmark() {
-            const tab = active();
-            if (!tab?.entry) return;
-            const result = bookmarks.toggle(tab.entry.url, tab.title);
-            toast(result.error ?? (result.added ? "bookmark added" : "bookmark removed"));
         },
         openBlank: launchBlank,
         panic,

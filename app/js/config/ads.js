@@ -40,7 +40,7 @@ export const ADS = {
         "games-feed": ["leaderboard", "mobile"],
         "games-bottom": ["native"],
         "chat-bottom": ["leaderboard", "mobile"],
-        "settings-top": ["banner", "mobile"],
+        "settings-side": ["halfsky"],
         "settings-bottom": ["rectangle"],
         "history-top": ["leaderboard", "mobile"],
         "history-bottom": ["native"],

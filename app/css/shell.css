@@ -121,27 +121,15 @@ body.shell {
     display: none;
 }
 
-/* the jx mark stands in for a favicon on every jxmath:// page: a rounded badge with the mark tinted by the theme */
+/* the oneko cat sits in for a favicon on every jxmath:// page */
 .tab-logo {
     display: none;
     width: 20px;
     height: 20px;
     flex: none;
-    place-items: center;
-    background: var(--surface-3);
-    border-radius: 6px;
-    transition: background-color 0.35s ease;
+    background: url("../images/oneko-static.png") center / contain no-repeat;
+    image-rendering: pixelated;
     pointer-events: none;
-}
-
-.tab-logo::before {
-    content: "";
-    width: 13px;
-    height: 11px;
-    background: var(--title);
-    -webkit-mask: url("../images/logo.svg") center / contain no-repeat;
-    mask: url("../images/logo.svg") center / contain no-repeat;
-    transition: background-color 0.35s ease;
 }
 
 .tab.internal .tab-logo {
@@ -355,6 +343,27 @@ body.shell {
     z-index: 300;
 }
 
+.boot-failed {
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    max-width: min(440px, 90vw);
+    color: var(--soft);
+    font-size: 1rem;
+    text-align: center;
+}
+
+.boot-failed p {
+    margin: 0;
+}
+
+.boot-failed .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
 /* game launch + failure overlay (shows Lyra's loading cat) */
 .pane-overlay {
     position: absolute;
@@ -408,7 +417,7 @@ html[data-noise="on"] .pane.game::after {
     z-index: 120;
     min-width: 240px;
     max-width: calc(100vw - 16px);
-    max-height: calc(100dvh - 16px);
+    max-height: min(440px, calc(100dvh - 90px));
     padding: 6px;
     overflow-y: auto;
     background: var(--surface);
@@ -433,7 +442,7 @@ html[data-noise="on"] .pane.game::after {
 
 .menu button:hover:not(:disabled),
 .menu button:focus-visible {
-    background: var(--surface-3);
+    background: color-mix(in srgb, var(--text) 13%, var(--surface));
 }
 
 .menu button:disabled {
@@ -452,6 +461,25 @@ html[data-noise="on"] .pane.game::after {
     color: var(--muted);
     font: inherit;
     font-size: 0.78rem;
+}
+
+.menu-head {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 2px;
+}
+
+.menu .menu-x {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
+    color: var(--soft);
+}
+
+.menu .menu-x .icon {
+    width: 15px;
+    height: 15px;
 }
 
 .menu hr {

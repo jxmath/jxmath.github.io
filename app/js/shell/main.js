@@ -43,7 +43,13 @@ document.addEventListener("keydown", holder.onKey, true);
 createToolbar(tabs, actions);
 
 /** What pages inside the browser can call. */
-const player = createPlayer(document.getElementById("now-playing"), () => tabs.create(routeUrl("music")));
+const player = createPlayer();
+
+// music belongs to the music tab: when no tab is showing it any more, it stops
+const musicOpen = () => tabs.list.some((tab) => tab.entry?.kind === "route" && tab.entry.route === "music");
+const stopOrphanedMusic = () => { if (!musicOpen()) player.stop(); };
+tabs.on("close", stopOrphanedMusic);
+tabs.on("change", stopOrphanedMusic);
 
 window.jx = {
     player,
@@ -99,7 +105,10 @@ document.documentElement.classList.add("ready");
 proxy.servers.onSwitch(() => toast("proxy server changed. it dropped, so we moved to another one"));
 warmApp();
 const bootLoader = document.getElementById("boot-loader");
-document.fonts.ready.then(() => setTimeout(() => {
+// a font that never finishes loading must not keep the loading screen up
+const lift = () => {
+    if (!bootLoader.isConnected) return;
     bootLoader.classList.add("leaving");
     setTimeout(() => bootLoader.remove(), 350);
-}, 250));
+};
+Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 2500))]).then(() => setTimeout(lift, 250));

@@ -37,12 +37,11 @@
         <button class="tool" id="forward" aria-label="forward"><svg class="icon"><use href="images/icons.svg#forward"/></svg></button>
         <button class="tool" id="reload" aria-label="reload"><svg class="icon"><use href="images/icons.svg#reload"/></svg></button>
         <button class="tool" id="home" aria-label="home"><svg class="icon"><use href="images/icons.svg#home"/></svg></button>
+        <button class="tool" id="fullscreen" aria-label="fullscreen"><svg class="icon"><use href="images/icons.svg#fullscreen"/></svg></button>
         <div class="search-bar address-bar">
             <svg class="icon" id="security"><use href="images/icons.svg#lock"/></svg>
             <input type="text" id="address" placeholder="search the web or enter a url" spellcheck="false" autocomplete="off" aria-label="address">
-            <button class="tool bar-extra" id="star" aria-label="bookmark this page"><svg class="icon"><use href="images/icons.svg#star"/></svg></button>
         </div>
-        <button class="tool" id="now-playing" aria-label="pause or play music" hidden><svg class="icon"><use href="images/icons.svg#pause"/></svg></button>
         <button class="tool" id="more" aria-label="menu"><svg class="icon"><use href="images/icons.svg#more"/></svg></button>
         <div class="progress" id="progress"></div>
     </div>
@@ -53,6 +52,7 @@
         <div class="loader-row"><span class="cat" aria-hidden="true"></span><span>loading boii...</span></div>
     </div>
 
+    <script src="js/watchdog.js"></script>
     <script type="module" src="js/shell/main.js"></script>
 </body>
 

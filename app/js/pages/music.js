@@ -1,20 +1,19 @@
-// The music page. Layout follows korimako: a side rail, a rounded content panel, a floating player and a
-// full now-playing view with the queue and lyrics. Audio itself lives in the shell (js/shell/player.js).
-import { bootPage, go, shell } from "./boot.js";
+// The music page. Audio itself lives in the shell (js/shell/player.js), so songs keep going while you browse.
+import { bootPage, shell } from "./boot.js";
 import { collection, lyrics, searchArtists, searchPlaylists, tracks, trendingPlaylists } from "../lib/media.js";
+import { proxiedImage } from "../lib/net.js";
 import { read, write } from "../lib/store.js";
 import { settings } from "../lib/settings.js";
-import { formDialog, toast } from "../lib/ui.js";
+import { formDialog, openModal, toast } from "../lib/ui.js";
 import { icon } from "../lib/icons.js";
 
 bootPage({ stars: false });
 
-const GENRES = [["Hip-Hop/Rap", "#ff8a65"], ["Electronic", "#4dd0e1"], ["Pop", "#f48fb1"], ["R&B/Soul", "#b39ddb"], ["Lo-Fi", "#a5d6a7"], ["Rock", "#ef9a9a"],
-    ["Alternative", "#ffcc80"], ["Trap", "#90caf9"], ["House", "#80cbc4"], ["Country", "#e6c28b"], ["Jazz", "#ce93d8"], ["Classical", "#c5cae9"]];
+const VIEWS = ["discover", "liked", "playlists", "recent", "my files"];
+const GENRES = [["", "trending"], ["hiphoprap", "hip-hop"], ["pop", "pop"], ["rbsoul", "r&b"], ["electronic", "electronic"], ["lofi", "lo-fi"], ["rock", "rock"], ["country", "country"]];
 const player = shell.player;
 const $ = (id) => document.getElementById(id);
-const all = (selector) => document.querySelectorAll(selector);
-const body = $("body"), view = $("view"), search = $("search");
+const body = $("body"), search = $("search");
 
 const el = (tag, props = {}, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
@@ -22,48 +21,49 @@ const el = (tag, props = {}, ...children) => {
     return node;
 };
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+const button = (text, run, kind = "") => {
+    const node = el("button", { className: `btn ${kind}`.trim(), type: "button", textContent: text });
+    node.addEventListener("click", run);
+    return node;
+};
+const round = (glyph, label, run) => {
+    const node = el("button", { className: "round", type: "button", ariaLabel: label, title: label, innerHTML: icon(glyph) });
+    node.addEventListener("click", run);
+    return node;
+};
+const list = (key) => read(key, []);
 
 /** Artwork with a note behind it, so a missing or blocked image never shows a broken picture. */
-function cover(art, className = "cover") {
-    const node = el("span", { className, innerHTML: icon("m-note") });
-    paintCover(node, art);
-    return node;
-}
-function paintCover(node, art) {
+function paintArt(node, art) {
     if (node.dataset.art === art) return;
     node.dataset.art = art;
-    node.querySelector("img")?.remove();
+    node.innerHTML = icon("m-note");
     if (!art) return;
     const image = el("img", { src: art, alt: "", loading: "lazy" });
-    image.addEventListener("error", () => image.remove());
+    proxiedImage(image, () => image.remove());
     node.append(image);
 }
+const artwork = (art) => {
+    const node = el("span", { className: "art" });
+    paintArt(node, art);
+    return node;
+};
 
-function iconButton(glyph, label, run, className = "ib") {
-    const button = el("button", { className, type: "button", ariaLabel: label, innerHTML: icon(glyph) });
-    button.addEventListener("click", run);
-    return button;
-}
-function textButton(label, glyph, run, className = "pill") {
-    const button = el("button", { className, type: "button", innerHTML: glyph ? icon(glyph) : "" });
-    button.append(label);
-    button.addEventListener("click", run);
-    return button;
-}
+let view = "discover";
+let genre = "";
+let opened = null; // the artist or playlist being looked at
+let token = 0;
 
 // ---------- library ----------
 
-const list = (key) => read(key, []);
 const isLiked = (track) => list("musicLikes").some((other) => other.id === track?.id);
 function toggleLike(track) {
-    if (!track || track.src) return track && toast("songs from your device can't be saved");
+    if (!track) return;
+    if (track.src) return toast("songs from your device can't be saved");
     const others = list("musicLikes").filter((other) => other.id !== track.id);
     write("musicLikes", isLiked(track) ? others : [track, ...others]);
-    paintLikes();
-}
-function paintLikes() {
-    for (const button of all("[data-like]")) button.classList.toggle("on", isLiked(player.state().track));
-    for (const button of all(".row-like")) button.classList.toggle("on", list("musicLikes").some((other) => String(other.id) === button.dataset.id));
+    if (view === "liked" && !opened) render();
+    else paintMarks();
 }
 
 function addToPlaylist(track, id) {
@@ -74,6 +74,7 @@ function addToPlaylist(track, id) {
     write("musicPlaylists", playlists);
     toast(`added to ${target.title}`);
 }
+
 function newPlaylist(track) {
     formDialog({
         title: "new playlist",
@@ -84,516 +85,401 @@ function newPlaylist(track) {
             const id = `mine:${Date.now()}`;
             write("musicPlaylists", [...list("musicPlaylists"), { id, title, tracks: [] }]);
             if (track) addToPlaylist(track, id);
-            if (page.name === "library") render();
+            if (view === "playlists") render();
         },
     });
 }
 
-// ---------- track menu ----------
+// ---------- dialogs ----------
 
-const menu = $("menu");
-function closeMenu() { menu.hidden = true; }
-function openMenu(track, anchor, playlistId) {
-    const item = (label, run) => {
-        const button = el("button", { type: "button", role: "menuitem", textContent: label });
-        button.addEventListener("click", () => { closeMenu(); run(); });
-        return button;
-    };
-    const items = [
-        item("play next", () => player.add(track, { next: true })),
-        item("add to queue", () => player.add(track)),
-    ];
+function dialog(title, ...content) {
+    const box = el("div", { className: "modal sheet" });
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    const actions = el("div", { className: "modal-actions" });
+    box.append(el("h2", { textContent: title }), ...content, actions);
+    const close = openModal(box);
+    actions.append(button("close", () => { close(); box.dispatchEvent(new Event("closed")); }));
+    return { box, close };
+}
+
+function addMenu(track, playlistId) {
+    const options = el("div", { className: "options" });
+    const { close } = dialog(track.title, options);
+    const option = (text, run) => options.append(button(text, () => { close(); run(); }));
+    option("play next", () => player.add(track, { next: true }));
+    option("add to queue", () => player.add(track));
     if (!track.src) {
-        for (const playlist of list("musicPlaylists")) items.push(item(`add to ${playlist.title}`, () => addToPlaylist(track, playlist.id)));
-        items.push(item("add to new playlist", () => newPlaylist(track)));
-        if (track.artistId) items.push(item("go to artist", () => openArtist(track)));
+        for (const playlist of list("musicPlaylists")) option(`add to ${playlist.title}`, () => addToPlaylist(track, playlist.id));
+        option("add to a new playlist", () => newPlaylist(track));
+        if (track.artistId) option(`more by ${track.artist}`, () => open({ kind: "artist", id: track.artistId, title: track.artist, subtitle: "artist", art: "" }));
     }
-    if (playlistId) items.push(item("remove from this playlist", () => {
+    if (playlistId) option("remove from this playlist", () => {
         const playlists = list("musicPlaylists");
         const target = playlists.find((playlist) => playlist.id === playlistId);
         target.tracks = target.tracks.filter((other) => other.id !== track.id);
         write("musicPlaylists", playlists);
         render();
-    }));
-    menu.replaceChildren(...items);
-    menu.hidden = false;
-    const box = anchor.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, Math.min(box.right, innerWidth) - menu.offsetWidth)}px`;
-    menu.style.top = `${box.bottom + menu.offsetHeight + 8 > innerHeight ? Math.max(8, box.top - menu.offsetHeight - 4) : box.bottom + 4}px`;
-    items[0].focus({ preventScroll: true });
-}
-document.addEventListener("pointerdown", (event) => { if (!menu.contains(event.target)) closeMenu(); });
-function openArtist(track) {
-    closeNowPlaying();
-    open_("detail", { kind: "artist", id: track.artistId, title: track.artist, subtitle: "artist", art: "" });
+    });
 }
 
-// ---------- rows, cards, shelves ----------
+function showQueue() {
+    const holder = el("div", { className: "queue" });
+    const draw = () => {
+        const { queue, index } = player.state();
+        const rows = songRows([...queue], { onPick: (at) => { player.playAt(at); draw(); } });
+        holder.replaceChildren(rows);
+        [...rows.children].forEach((row, at) => row.classList.toggle("done", at < index));
+        paintMarks();
+    };
+    dialog("up next", holder);
+    draw();
+}
 
-function trackRows(songs, { playlistId, onPick } = {}) {
-    return el("ol", { className: "tracks" }, ...songs.map((track, index) => {
-        const pick = el("button", { className: "pick", type: "button" }, cover(track.art),
+// ---------- rows and tiles ----------
+
+function songRows(songs, { playlistId, onPick } = {}) {
+    return el("ol", { className: "songs" }, ...songs.map((track, index) => {
+        const pick = el("button", { className: "pick", type: "button" }, artwork(track.art),
             el("span", { className: "names" }, el("strong", { textContent: track.title }), el("span", { textContent: track.artist })));
         pick.addEventListener("click", () => (onPick ? onPick(index) : player.play(songs, index)));
-        const like = iconButton("heart", `like ${track.title}`, () => toggleLike(track), "ib row-like");
-        like.dataset.id = track.id;
+        const like = round("heart", `like ${track.title}`, () => toggleLike(track));
+        like.classList.add("row-like");
         like.hidden = Boolean(track.src);
-        const more = iconButton("more", `more for ${track.title}`, () => openMenu(track, more, playlistId));
-        const item = el("li", { className: "track" }, pick, like, el("span", { className: "length", textContent: track.duration ? clock(track.duration) : "" }), more);
+        const item = el("li", { className: "song" }, pick, el("span", { className: "length", textContent: track.duration ? clock(track.duration) : "" }),
+            like, round("plus", `add ${track.title}`, () => addMenu(track, playlistId)));
         item.dataset.id = track.id;
-        item.classList.toggle("current", player.state().track?.id === track.id);
-        item.addEventListener("contextmenu", (event) => { event.preventDefault(); openMenu(track, more, playlistId); });
         return item;
     }));
 }
 
-function card(entry, onPlay, onOpen) {
-    const open = el("button", { className: "card-open", type: "button" }, cover(entry.art), el("strong", { textContent: entry.title }), el("span", { textContent: entry.subtitle ?? entry.artist }));
-    open.addEventListener("click", onOpen);
-    return el("div", { className: `card ${entry.kind ?? "song"}` }, open, iconButton("play", `play ${entry.title}`, onPlay, "ib card-play"));
-}
-const songCards = (songs) => songs.map((track, index) => card(track, () => player.play(songs, index), () => player.play(songs, index)));
-const listCards = (entries) => entries.map((entry) => card(entry, () => playCollection(entry), () => open_("detail", entry)));
-
-async function playCollection(entry) {
-    try {
-        const songs = await collection(entry);
-        if (!songs.length) return toast("nothing to play there");
-        player.play(songs, 0);
-    } catch (error) {
-        console.warn(`music: ${error.message}`);
-        toast("couldn't load that one");
-    }
+function tiles(entries) {
+    return el("div", { className: "tiles" }, ...entries.map((entry) => {
+        const tile = el("button", { className: `tile ${entry.kind}`, type: "button" }, artwork(entry.art), el("strong", { textContent: entry.title }), el("span", { textContent: entry.subtitle }));
+        tile.addEventListener("click", () => open(entry));
+        return tile;
+    }));
 }
 
-function empty(glyph, title, text, ...actions) {
-    return el("div", { className: "empty" }, el("span", { innerHTML: icon(glyph) }), el("strong", { textContent: title }), el("p", { textContent: text }), ...actions);
-}
+const playRow = (songs, ...extra) => el("div", { className: "play-row" },
+    songs.length && button("play", () => player.play(songs), "primary"),
+    songs.length && button("shuffle", () => player.play(songs, 0, { random: true })),
+    ...extra);
 
-/** A block that loads on its own: spinner, then content, or an error with retry. */
+const empty = (text, ...actions) => el("div", { className: "empty" }, el("p", { textContent: text }), ...actions);
+const heading = (text) => el("h2", { textContent: text });
+
+/** A block that loads on its own: a note while it works, then content, or an error with retry. */
 function later(load, draw) {
-    const holder = el("div", { className: "later" });
+    const holder = el("div");
     const run = async () => {
-        holder.replaceChildren(el("div", { className: "spinner", role: "status", ariaLabel: "loading" }));
+        holder.replaceChildren(empty("loading..."));
         try {
             const data = await load();
             holder.replaceChildren(...[draw(data)].flat().filter(Boolean));
-            paintLikes();
+            paintMarks();
         } catch (error) {
             console.warn(`music: ${error.message}`);
-            holder.replaceChildren(empty("warn", "couldn't reach audius", "it may be down or blocked on this network.", textButton("try again", "reload", run)));
+            holder.replaceChildren(empty("couldn't reach the music service. it may be down or blocked here.", button("retry", run)));
         }
     };
     run();
     return holder;
 }
 
-function shelf(title, content) {
-    return el("section", { className: "shelf" }, el("h2", { textContent: title }), content);
-}
-const strip = (cards) => (cards.length ? el("div", { className: "strip" }, ...cards) : el("p", { className: "hint", textContent: "nothing here right now" }));
+// ---------- views ----------
 
-// ---------- pages ----------
-
-let page = { name: "home", data: null };
-const trail = [];
-let filter = "all";
-let libraryTab = "liked";
-
-function open_(name, data = null) {
-    if (page.name !== name || page.data !== data) trail.push(page);
-    page = { name, data };
-    view.scrollTop = 0;
-    render();
-}
-function back() {
-    page = trail.pop() ?? { name: "home", data: null };
-    render();
-}
-
-const pages = {
-    home() {
-        const hour = new Date().getHours();
-        const greeting = hour < 5 ? "still up?" : hour < 12 ? "good morning" : hour < 18 ? "good afternoon" : "good evening";
-        const recent = list("musicRecent");
+function discover() {
+    const query = search.value.trim();
+    if (query) {
         return [
-            el("header", { className: "hello" }, el("h1", { textContent: greeting }), el("p", { textContent: "fresh music, picked from audius" })),
-            recent.length && shelf("play it again", strip(songCards(recent.slice(0, 14)))),
-            shelf("trending songs", later(() => tracks(), (songs) => strip(songCards(songs.slice(0, 20))))),
-            shelf("trending playlists", later(trendingPlaylists, (entries) => strip(listCards(entries)))),
-            shelf("hip-hop", later(() => tracks({ genre: "Hip-Hop/Rap" }), (songs) => strip(songCards(songs.slice(0, 16))))),
-            shelf("electronic", later(() => tracks({ genre: "Electronic" }), (songs) => strip(songCards(songs.slice(0, 16))))),
+            later(() => tracks({ query }), (songs) => (songs.length ? [heading("songs"), songRows(songs)] : empty("no songs match that"))),
+            later(() => searchArtists(query), (found) => found.length && [heading("artists"), tiles(found)]),
+            later(() => searchPlaylists(query), (found) => found.length && [heading("playlists"), tiles(found)]),
         ];
-    },
+    }
+    const genres = el("div", { className: "pills small" }, ...GENRES.map(([value, label]) => {
+        const node = el("button", { type: "button", textContent: label });
+        node.setAttribute("aria-pressed", value === genre);
+        node.addEventListener("click", () => { genre = value; render(); });
+        return node;
+    }));
+    return [
+        genres,
+        !genre && later(trendingPlaylists, (entries) => entries.length && [heading("playlists"), tiles(entries.slice(0, 12))]),
+        later(() => tracks(genre ? { genre } : {}), (songs) => (songs.length ? [heading("trending songs"), playRow(songs), songRows(songs)] : empty("nothing here right now"))),
+    ];
+}
 
-    search() {
-        const query = search.value.trim();
-        if (!query) {
-            const recent = list("musicSearches");
-            return [
-                recent.length && shelf("recent searches", el("div", { className: "chips" }, ...recent.map((text) => textButton(text, "history", () => { search.value = text; render(); })))),
-                shelf("browse genres", el("div", { className: "genres" }, ...GENRES.map(([name, color]) => {
-                    const tile = textButton(name.toLowerCase(), "", () => open_("genre", name), "genre");
-                    tile.style.setProperty("--genre", color);
-                    return tile;
-                }))),
-            ];
-        }
-        const chips = el("div", { className: "chips", role: "tablist" }, ...["all", "songs", "artists", "playlists"].map((name) => {
-            const chip = textButton(name, "", () => { filter = name; render(); });
-            chip.role = "tab";
-            chip.setAttribute("aria-selected", name === filter);
-            return chip;
-        }));
-        const songs = () => later(() => tracks({ query }), (found) => {
-            if (!found.length) return empty("search", "no songs found", "try different words.");
-            if (filter === "songs") return trackRows(found);
-            const [top] = found;
-            const pick = el("button", { className: "top-result", type: "button" }, cover(top.art), el("strong", { textContent: top.title }), el("span", { textContent: `song · ${top.artist}` }));
-            pick.addEventListener("click", () => player.play(found, 0));
-            return el("div", { className: "results-top" }, shelf("top result", pick), shelf("songs", trackRows(found.slice(0, 5), { onPick: (index) => player.play(found, index) })));
-        });
-        const artists = () => shelf("artists", later(() => searchArtists(query), (found) => strip(listCards(found))));
-        const playlists = () => shelf("playlists", later(() => searchPlaylists(query), (found) => strip(listCards(found))));
-        return [chips, ...(filter === "songs" ? [songs()] : filter === "artists" ? [artists()] : filter === "playlists" ? [playlists()] : [songs(), artists(), playlists()])];
-    },
+function detail(entry) {
+    const mine = String(entry.id).startsWith("mine:");
+    const saved = () => list("musicSaved").some((other) => other.id === entry.id);
+    const back = button("back", () => { opened = null; render(); });
+    const keep = button(saved() ? "saved" : "save", () => {
+        const others = list("musicSaved").filter((other) => other.id !== entry.id);
+        write("musicSaved", saved() ? others : [entry, ...others]);
+        keep.textContent = saved() ? "saved" : "save";
+    });
+    const remove = button("delete playlist", () => {
+        write("musicPlaylists", list("musicPlaylists").filter((other) => other.id !== entry.id));
+        opened = null;
+        render();
+    }, "danger");
+    const draw = (songs) => [
+        playRow(songs, mine ? remove : keep),
+        songs.length ? songRows(songs, { playlistId: mine ? entry.id : undefined }) : empty("nothing in here yet. use the plus on a song to add it."),
+    ];
+    return [
+        el("div", { className: "detail-head" }, back, heading(entry.title)),
+        ...(mine ? draw(list("musicPlaylists").find((other) => other.id === entry.id)?.tracks ?? []) : [later(() => collection(entry), draw)]),
+    ];
+}
 
-    genre() {
-        const name = page.data;
+const views = {
+    discover,
+    liked() {
+        const songs = list("musicLikes");
+        return songs.length ? [playRow(songs), songRows(songs)] : [empty("tap the heart on any song and it lands here.")];
+    },
+    playlists() {
+        const mine = list("musicPlaylists").map((entry) => ({ kind: "playlist", id: entry.id, title: entry.title, subtitle: `${entry.tracks.length} ${entry.tracks.length === 1 ? "song" : "songs"}`, art: entry.tracks[0]?.art ?? "" }));
+        const saved = list("musicSaved");
         return [
-            iconButton("back", "back", back, "ib tonal back"),
-            el("h1", { textContent: name.toLowerCase() }),
-            later(() => tracks({ genre: name }), (songs) => [
-                el("div", { className: "actions" }, textButton("play", "play", () => player.play(songs), "pill solid"), textButton("shuffle", "shuffle", () => player.play(songs, 0, { random: true }))),
-                trackRows(songs),
-            ]),
+            el("div", { className: "play-row" }, button("new playlist", () => newPlaylist(), "primary")),
+            mine.length ? tiles(mine) : empty("no playlists yet"),
+            saved.length && heading("saved"),
+            saved.length && tiles(saved),
         ];
     },
-
-    detail() {
-        const entry = page.data;
-        const mine = String(entry.id).startsWith("mine:");
-        const saved = () => list("musicSaved").some((other) => other.id === entry.id);
-        const save = textButton(saved() ? "saved" : "save", "heart", () => {
-            const others = list("musicSaved").filter((other) => other.id !== entry.id);
-            write("musicSaved", saved() ? others : [entry, ...others]);
-            save.lastChild.textContent = saved() ? "saved" : "save";
-        });
-        const head = (songs) => el("header", { className: "detail" }, cover(entry.art || songs[0]?.art || ""),
-            el("div", {}, el("h1", { textContent: entry.title }), el("p", { textContent: `${mine ? "your playlist" : entry.subtitle} · ${songs.length} ${songs.length === 1 ? "song" : "songs"}` }),
-                el("div", { className: "actions" },
-                    songs.length && textButton("play", "play", () => player.play(songs), "pill solid"),
-                    songs.length && textButton("shuffle", "shuffle", () => player.play(songs, 0, { random: true })),
-                    mine ? textButton("delete", "trash", () => {
-                        write("musicPlaylists", list("musicPlaylists").filter((other) => other.id !== entry.id));
-                        back();
-                    }) : save)));
-        const draw = (songs) => [head(songs), songs.length ? trackRows(songs, { playlistId: mine ? entry.id : undefined }) : empty("m-note", "nothing in here yet", "use the three dots on a song to add it.")];
-        return [
-            iconButton("back", "back", back, "ib tonal back"),
-            ...(mine ? draw(list("musicPlaylists").find((other) => other.id === entry.id)?.tracks ?? []) : [later(() => collection(entry), draw)]),
-        ];
+    recent() {
+        const songs = list("musicRecent");
+        if (!songs.length) return [empty(settings.get("saveHistory") ? "songs you play show up here." : "history is off in settings, so nothing gets written down.")];
+        return [playRow(songs, button("clear", () => { write("musicRecent", []); render(); })), songRows(songs)];
     },
-
-    library() {
-        const tabs = [["liked", "liked songs", "heart"], ["playlists", "playlists", "library"], ["saved", "saved", "star"], ["history", "history", "history"], ["device", "on this device", "m-note"]];
-        const chips = el("div", { className: "chips", role: "tablist" }, ...tabs.map(([id, label, glyph]) => {
-            const chip = textButton(label, glyph, () => { libraryTab = id; render(); });
-            chip.role = "tab";
-            chip.setAttribute("aria-selected", id === libraryTab);
-            return chip;
-        }));
-        const songs = (found) => [
-            el("div", { className: "actions" }, textButton("play", "play", () => player.play(found), "pill solid"), textButton("shuffle", "shuffle", () => player.play(found, 0, { random: true })),
-                el("span", { className: "hint", textContent: `${found.length} ${found.length === 1 ? "song" : "songs"}` })),
-            trackRows(found),
-        ];
-        let content;
-        if (libraryTab === "liked") {
-            const found = list("musicLikes");
-            content = found.length ? songs(found) : empty("heart", "no liked songs yet", "tap the heart on any song and it lands here.");
-        } else if (libraryTab === "playlists") {
-            const mine = list("musicPlaylists").map((entry) => ({ kind: "playlist", id: entry.id, title: entry.title, subtitle: `${entry.tracks.length} songs`, art: entry.tracks[0]?.art ?? "" }));
-            content = [
-                el("div", { className: "actions" }, textButton("new playlist", "plus", () => newPlaylist(), "pill solid")),
-                el("div", { className: "grid" }, ...mine.map((entry) => card(entry, () => {
-                    const found = list("musicPlaylists").find((other) => other.id === entry.id).tracks;
-                    if (found.length) player.play(found);
-                }, () => open_("detail", entry)))),
-            ];
-        } else if (libraryTab === "saved") {
-            const found = list("musicSaved");
-            content = found.length ? el("div", { className: "grid" }, ...listCards(found)) : empty("star", "nothing saved yet", "save artists and playlists to find them here.");
-        } else if (libraryTab === "history") {
-            const found = list("musicRecent");
-            content = found.length
-                ? [el("div", { className: "actions" }, textButton("clear history", "trash", () => { write("musicRecent", []); render(); })), trackRows(found)]
-                : empty("history", "nothing played yet", settings.get("saveHistory") ? "songs you play show up here." : "history is off in settings, so nothing gets written down.");
-        } else {
-            const found = player.localFiles();
-            const add = el("div", { className: "actions" }, textButton("add files", "plus", () => $("files").click(), "pill solid"));
-            content = found.length ? [add, trackRows([...found])] : [add, empty("m-note", "no local music", "add songs from this device. they stay on it and are forgotten when the browser closes.")];
-        }
-        return [el("h1", { textContent: "library" }), chips, ...[content].flat()];
+    "my files"() {
+        const songs = [...player.localFiles()];
+        const add = button("add files", () => $("files").click(), "primary");
+        return songs.length ? [playRow(songs, add), songRows(songs)] : [empty("play songs from this device. they stay on it and are forgotten when the browser closes.", add)];
     },
 };
 
 function render() {
-    closeMenu();
-    $("query").hidden = page.name !== "search";
-    body.replaceChildren(...pages[page.name]().filter(Boolean));
-    for (const button of all(".nav-item[data-page]")) button.classList.toggle("on", button.dataset.page === page.name);
-    paintLikes();
+    token += 1;
+    body.replaceChildren(...(opened ? detail(opened) : views[view]()).filter(Boolean));
+    for (const tab of $("views").children) tab.setAttribute("aria-selected", !opened && tab.textContent === view);
+    paintMarks();
 }
 
-for (const button of all(".nav-item[data-page]")) button.addEventListener("click", () => { trail.length = 0; page = { name: button.dataset.page, data: null }; view.scrollTop = 0; render(); });
-$("find").addEventListener("click", focusSearch);
-$("to-settings").addEventListener("click", () => go("jxmath://settings"));
-function focusSearch() {
-    closeNowPlaying();
-    if (page.name !== "search") open_("search");
-    search.focus();
+function open(entry) {
+    opened = entry;
+    render();
+    scrollTo(0, 0);
+}
+
+/** Marks the song that's playing and the hearts of liked ones. */
+function paintMarks() {
+    const { track } = player.state();
+    const liked = new Set(list("musicLikes").map((other) => String(other.id)));
+    for (const row of document.querySelectorAll(".song")) {
+        row.classList.toggle("current", row.dataset.id === String(track?.id));
+        row.querySelector(".row-like").classList.toggle("on", liked.has(row.dataset.id));
+    }
+    $("like").classList.toggle("on", isLiked(track));
+}
+
+for (const name of VIEWS) {
+    const tab = el("button", { type: "button", role: "tab", textContent: name });
+    tab.addEventListener("click", () => { view = name; opened = null; search.value = ""; render(); });
+    $("views").append(tab);
 }
 
 let typing = 0;
 search.addEventListener("input", () => {
     clearTimeout(typing);
-    typing = setTimeout(() => { if (page.name === "search") render(); }, 450);
+    typing = setTimeout(() => { view = "discover"; opened = null; render(); }, 450);
 });
-search.addEventListener("change", () => {
-    const text = search.value.trim();
-    if (text && settings.get("saveHistory")) write("musicSearches", [text, ...list("musicSearches").filter((other) => other !== text)].slice(0, 8));
-});
-
 $("files").addEventListener("change", (event) => {
     player.addFiles([...event.target.files]);
     event.target.value = "";
     render();
 });
 
-// ---------- player controls ----------
+// ---------- lyrics: a preview on the page, all of them in a dialog ----------
 
-const controls = [...all("[data-controls]")].map((holder) => {
-    const parts = {
-        shuffle: iconButton("shuffle", "shuffle", () => player.setShuffle(!player.state().shuffle)),
-        previous: iconButton("skip-prev", "previous", () => player.previous(), "ib skip"),
-        toggle: iconButton("play", "play or pause", () => player.toggle(), "play-button"),
-        next: iconButton("skip-next", "next", () => player.next(), "ib skip"),
-        repeat: iconButton("repeat", "repeat", () => player.cycleRepeat()),
-    };
-    holder.append(...Object.values(parts));
-    return parts;
+const found = new Map(); // track id -> result, so replaying a song doesn't ask again
+let wordsFor = null;
+let words = null;
+let status = "";
+let sheet = null; // the open lyrics dialog
+
+const lineAt = (time) => {
+    let now = -1;
+    while (now + 1 < words.lines.length && words.lines[now + 1].time <= time + 0.2) now += 1;
+    return now;
+};
+
+async function loadLyrics(track) {
+    wordsFor = track.id;
+    words = null;
+    paintLyrics();
+    if (track.src) status = "no lyrics for songs from your device.";
+    else {
+        status = "looking for lyrics...";
+        paintLyrics();
+        try {
+            if (!found.has(track.id)) found.set(track.id, await lyrics(track));
+            if (wordsFor !== track.id) return;
+            const result = found.get(track.id);
+            words = result?.lines ? result : null;
+            status = words ? "" : result?.instrumental ? "this one's an instrumental." : "no lyrics for this one.";
+        } catch (error) {
+            console.warn(`lyrics: ${error.message}`);
+            if (wordsFor !== track.id) return;
+            status = "couldn't reach the lyrics site.";
+        }
+    }
+    paintLyrics();
+}
+
+let shownLine = -2;
+let previewItems = [];
+let previewFor = null;
+function paintPreview(time) {
+    $("preview").hidden = !words;
+    if (!words) { previewFor = null; return; }
+    const list = $("preview-lines");
+    const fresh = previewFor !== words;
+    if (fresh) {
+        // one list for the whole song; moving it up is what scrolls, so it can glide
+        previewFor = words;
+        previewItems = words.lines.map((line) => el("li", { textContent: line.text || "♪" }));
+        list.replaceChildren(...previewItems);
+        list.classList.add("still");
+        shownLine = -2;
+    }
+    const now = words.synced ? lineAt(time) : -1;
+    if (now === shownLine) return;
+    shownLine = now;
+    const anchor = previewItems[Math.max(now, 0)];
+    previewItems.forEach((item, index) => { item.dataset.d = words.synced ? Math.max(-2, Math.min(3, index - now)) : (index < 4 ? 1 : 3); });
+    list.style.transform = `translateY(${-anchor.offsetTop + 8}px)`;
+    if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => list.classList.remove("still")));
+}
+
+function paintSheet(time, force = false) {
+    if (!sheet?.box.isConnected || !words?.synced) return;
+    const now = lineAt(time);
+    if (now === sheet.lit && !force) return;
+    sheet.lit = now;
+    const items = sheet.holder.querySelectorAll("li");
+    items.forEach((item, index) => item.classList.toggle("now-line", index === now));
+    const item = items[Math.max(now, 0)];
+    if (item) sheet.holder.scrollTo({ top: item.offsetTop - sheet.holder.clientHeight * 0.35, behavior: "smooth" });
+}
+
+function fillSheet() {
+    if (!sheet?.box.isConnected) return;
+    sheet.lit = -2;
+    const retry = status.startsWith("couldn't") && button("retry", () => loadLyrics(player.state().track));
+    sheet.holder.replaceChildren(...(words ? [el("ol", { className: words.synced ? "" : "plain" }, ...words.lines.map((line) => {
+        if (!words.synced) return el("li", { textContent: line.text });
+        const jump = el("button", { type: "button", textContent: line.text || "♪" });
+        jump.addEventListener("click", () => player.seek(line.time));
+        return el("li", {}, jump);
+    }))] : [empty(status, retry)]));
+    paintSheet(player.state().time, true);
+}
+
+function paintLyrics() {
+    shownLine = -2;
+    paintPreview(player.state().time);
+    fillSheet();
+}
+
+function showLyrics() {
+    const { track } = player.state();
+    if (!track) return;
+    const holder = el("div", { className: "words" });
+    sheet = { ...dialog(track.title, holder), holder, lit: -2 };
+    fillSheet();
+}
+$("preview-open").addEventListener("click", showLyrics);
+$("lyrics-open").addEventListener("click", showLyrics);
+$("queue-open").addEventListener("click", showQueue);
+
+// ---------- the player bar ----------
+
+const controls = {
+    shuffle: round("shuffle", "shuffle", () => player.setShuffle(!player.state().shuffle)),
+    previous: round("skip-prev", "previous", () => player.previous()),
+    toggle: round("play", "play or pause", () => player.toggle()),
+    next: round("skip-next", "next", () => player.next()),
+    repeat: round("repeat", "repeat", () => player.cycleRepeat()),
+};
+controls.toggle.classList.add("big");
+$("controls").append(...Object.values(controls));
+
+let seeking = false;
+$("seek").addEventListener("input", () => { seeking = true; });
+$("seek").addEventListener("change", (event) => {
+    seeking = false;
+    player.seek((event.target.value / 1000) * player.state().duration);
 });
-
-/** The seek bar: the part already played is a wave that moves while the song does. */
-function waveBar(holder) {
-    holder.innerHTML = '<svg preserveAspectRatio="none"><path class="played"/><line class="rest" y1="50%" y2="50%" x2="100%"/></svg><i></i>';
-    holder.tabIndex = 0;
-    holder.role = "slider";
-    holder.ariaLabel = "seek";
-    const [svg, thumb] = holder.children, [path, rest] = svg.children;
-    let at = 0, phase = 0, dragging = false;
-    const draw = (moving) => {
-        const width = holder.clientWidth, middle = holder.clientHeight / 2;
-        if (!width) return;
-        const end = at * width;
-        const height = moving ? (holder.classList.contains("large") ? 4 : 3) : 0;
-        if (moving) phase += 0.09;
-        let d = "";
-        for (let x = 0; x <= end; x += 3) d += `${d ? "L" : "M"}${x} ${middle + Math.sin(x / 6 - phase) * height} `;
-        path.setAttribute("d", d || `M0 ${middle}`);
-        rest.setAttribute("x1", Math.min(width, end + 8));
-        thumb.style.left = `${end}px`;
-    };
-    const seekTo = (clientX) => {
-        const box = holder.getBoundingClientRect();
-        at = Math.min(1, Math.max(0, (clientX - box.left) / box.width));
-        player.seek(at * player.state().duration);
-    };
-    holder.addEventListener("pointerdown", (event) => { dragging = true; holder.setPointerCapture(event.pointerId); seekTo(event.clientX); });
-    holder.addEventListener("pointermove", (event) => { if (dragging) seekTo(event.clientX); });
-    holder.addEventListener("pointerup", () => { dragging = false; });
-    holder.addEventListener("keydown", (event) => {
-        const step = { ArrowLeft: -5, ArrowRight: 5 }[event.key];
-        if (!step || event.ctrlKey) return;
-        event.preventDefault();
-        player.seek(Math.max(0, player.state().time + step));
-    });
-    return {
-        set(time, duration) {
-            if (!dragging) at = duration ? Math.min(1, time / duration) : 0;
-            holder.setAttribute("aria-valuetext", `${clock(time)} of ${clock(duration)}`);
-        },
-        draw,
-    };
-}
-const waves = [...all("[data-wave]")].map(waveBar);
-const calm = () => document.documentElement.dataset.motion === "reduced";
-let frame = 0;
-function animate() {
-    const { playing } = player.state();
-    for (const wave of waves) wave.draw(playing && !calm());
-    frame = requestAnimationFrame(animate);
-}
-animate();
 
 $("volume").value = player.state().volume;
 $("volume").addEventListener("input", (event) => player.volume(Number(event.target.value)));
 let loudness = player.state().volume || 0.8;
-for (const button of all("[data-mute]")) button.addEventListener("click", () => {
+$("mute").addEventListener("click", () => {
     const { volume } = player.state();
     if (volume) loudness = volume;
     player.volume(volume ? 0 : loudness);
     $("volume").value = volume ? 0 : loudness;
 });
-for (const button of all("[data-like]")) button.addEventListener("click", () => toggleLike(player.state().track));
-
-// ---------- now playing ----------
-
-const np = $("np");
-let tab = "lyrics";
-function openNowPlaying() {
-    np.hidden = false;
-    paintTab();
-    lit = -1;
-    follow(player.state().time);
-}
-function closeNowPlaying() { np.hidden = true; }
-for (const button of all("[data-open]")) button.addEventListener("click", openNowPlaying);
-$("np-close").addEventListener("click", closeNowPlaying);
-$("np-artist").addEventListener("click", () => {
-    const { track } = player.state();
-    if (track?.artistId) openArtist(track);
-});
-
-function paintTab() {
-    for (const button of all(".np-side [data-tab]")) button.setAttribute("aria-selected", button.dataset.tab === tab);
-    $("queue").hidden = tab !== "queue";
-    $("lyrics").hidden = tab !== "lyrics";
-    if (tab === "queue") drawQueue();
-    else { lit = -1; follow(player.state().time); }
-}
-for (const button of all(".np-side [data-tab]")) button.addEventListener("click", () => { tab = button.dataset.tab; paintTab(); });
-
-function drawQueue() {
-    const { queue, index } = player.state();
-    const rows = trackRows([...queue], { onPick: (at) => player.playAt(at) });
-    [...rows.children].forEach((row, at) => { row.classList.toggle("done", at < index); row.classList.toggle("current", at === index); });
-    $("queue").replaceChildren(...rows.children);
-    paintLikes();
-}
-
-// ---------- lyrics ----------
-
-const lines = $("lines"), note = $("lyrics-note");
-const found = new Map(); // track id -> result, so replaying a song doesn't ask again
-let wordsFor = null;
-let words = null;
-let lit = -1;
-
-function sayLyrics(message, retry) {
-    note.replaceChildren(...(message ? [el("span", { textContent: message })] : []));
-    if (retry) note.append(textButton("retry", "reload", retry));
-}
-
-async function loadLyrics(track) {
-    wordsFor = track.id;
-    words = null;
-    lit = -1;
-    lines.replaceChildren();
-    if (track.src) return sayLyrics("no lyrics for songs from your device.");
-    sayLyrics("looking for lyrics...");
-    try {
-        if (!found.has(track.id)) found.set(track.id, await lyrics(track));
-    } catch (error) {
-        console.warn(`lyrics: ${error.message}`);
-        if (wordsFor === track.id) sayLyrics("couldn't reach the lyrics site.", () => loadLyrics(track));
-        return;
-    }
-    if (wordsFor !== track.id) return;
-    words = found.get(track.id);
-    if (!words) return sayLyrics("no lyrics for this one.");
-    if (words.instrumental) return sayLyrics("this one's an instrumental.");
-    sayLyrics(words.synced ? "" : "these lyrics aren't timed, so they won't follow along.");
-    lines.classList.toggle("synced", words.synced);
-    lines.replaceChildren(...words.lines.map((line) => {
-        if (!words.synced) return el("li", { textContent: line.text });
-        const jump = el("button", { type: "button", textContent: line.text || "♪" });
-        jump.addEventListener("click", () => player.seek(line.time));
-        return el("li", {}, jump);
-    }));
-    $("lyrics").scrollTop = 0;
-    follow(player.state().time);
-}
-
-// keep the line being sung lit and in the middle
-function follow(time) {
-    if (!words?.synced || np.hidden || tab !== "lyrics") return;
-    let now = -1;
-    while (now + 1 < words.lines.length && words.lines[now + 1].time <= time + 0.2) now += 1;
-    if (now === lit) return;
-    lit = now;
-    [...lines.children].forEach((item, index) => {
-        item.classList.toggle("now-line", index === now);
-        item.classList.toggle("sung", index < now);
-    });
-    const item = lines.children[Math.max(now, 0)], box = $("lyrics");
-    if (item) box.scrollTo({ top: item.offsetTop - box.clientHeight * 0.3, behavior: calm() ? "auto" : "smooth" });
-}
-
-// ---------- keeping the page in step with the player ----------
+$("like").addEventListener("click", () => toggleLike(player.state().track));
 
 let shownTrack = null;
-let shownVersion = -1;
+let shownState = "";
 
-function update({ track, playing, time, duration, shuffle, repeat, version, buffering, volume }) {
-    $("mini").hidden = !track;
-    view.classList.toggle("has-mini", Boolean(track));
+function update({ track, playing, time, duration, shuffle, repeat, version, volume }) {
+    $("playbar").hidden = !track;
+    document.body.classList.toggle("has-player", Boolean(track));
     if (!track) return;
-    for (const node of all("[data-title]")) node.textContent = track.title;
-    for (const node of all("[data-artist]")) node.textContent = track.artist;
-    for (const node of all("[data-cover]")) { paintCover(node, track.art); node.classList.toggle("playing", playing); }
-    for (const node of all("[data-elapsed]")) node.textContent = clock(time);
-    for (const node of all("[data-length]")) node.textContent = clock(duration);
-    for (const wave of waves) wave.set(time, duration);
-    for (const parts of controls) {
-        parts.toggle.innerHTML = icon(playing ? "pause" : "play");
-        parts.toggle.classList.toggle("playing", playing);
-        parts.toggle.classList.toggle("buffering", buffering && playing);
-        parts.shuffle.classList.toggle("on", shuffle);
-        parts.repeat.classList.toggle("on", repeat > 0);
-        parts.repeat.innerHTML = icon(repeat === 2 ? "repeat-one" : "repeat");
-        parts.repeat.ariaLabel = ["repeat is off", "repeating all", "repeating this song"][repeat];
+    $("elapsed").textContent = clock(time);
+    $("length").textContent = clock(duration);
+    if (!seeking) $("seek").value = duration ? Math.round((time / duration) * 1000) : 0;
+
+    // only rebuild icons when they change, so clicks never land on a node being replaced
+    const stamp = `${playing}|${shuffle}|${repeat}|${Boolean(volume)}`;
+    if (stamp !== shownState) {
+        shownState = stamp;
+        controls.toggle.innerHTML = icon(playing ? "pause" : "play");
+        controls.shuffle.classList.toggle("on", shuffle);
+        controls.repeat.classList.toggle("on", repeat > 0);
+        controls.repeat.innerHTML = icon(repeat === 2 ? "repeat-one" : "repeat");
+        controls.repeat.ariaLabel = ["repeat is off", "repeating all", "repeating this song"][repeat];
+        $("mute").innerHTML = icon(volume ? "volume" : "volume-off");
     }
-    for (const button of all("[data-mute]")) button.innerHTML = icon(volume ? "volume" : "volume-off");
-
+    if (shownTrack !== `${track.id}|${version}`) {
+        shownTrack = `${track.id}|${version}`;
+        $("now-title").textContent = track.title;
+        $("now-artist").textContent = track.artist;
+        paintArt($("now-art"), track.art);
+        paintMarks();
+    }
     if (wordsFor !== track.id) loadLyrics(track);
-    else follow(time);
-
-    if (shownTrack !== track.id || shownVersion !== version) {
-        const art = $("backdrop");
-        art.style.backgroundImage = track.art ? `url(${JSON.stringify(track.art)})` : "";
-        for (const item of all("#body .track")) item.classList.toggle("current", item.dataset.id === String(track.id));
-        shownTrack = track.id;
-        shownVersion = version;
-        if (!np.hidden && tab === "queue") drawQueue();
-        paintLikes();
+    else {
+        paintPreview(time);
+        paintSheet(time);
     }
 }
 const stop = player.subscribe(update);
-window.addEventListener("pagehide", () => { stop(); cancelAnimationFrame(frame); });
+window.addEventListener("pagehide", stop);
 
 document.addEventListener("keydown", (event) => {
-    const writing = event.target.closest("input, textarea, [contenteditable]");
-    if (event.key === "Escape") {
-        if (!menu.hidden) return closeMenu();
-        if (!np.hidden) return closeNowPlaying();
-        if (trail.length) return back();
-    }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") { event.preventDefault(); return focusSearch(); }
+    if (event.target.closest("input, textarea, button")) return;
     if (event.ctrlKey && event.key === "ArrowRight") return player.next();
     if (event.ctrlKey && event.key === "ArrowLeft") return player.previous();
-    if (event.key === " " && !writing && !event.target.closest("button")) { event.preventDefault(); player.toggle(); }
+    if (event.key === " ") { event.preventDefault(); player.toggle(); }
 });
 
 render();

@@ -94,6 +94,7 @@ export class Tabs extends EventTarget {
         tab.el.scrollIntoView({ inline: "nearest", block: "nearest" });
         this.emit("activate", tab);
         this.changed(tab);
+        setTimeout(() => tab.focusPage(), 0); // after the click that picked the tab has finished moving focus
     }
 
     step(direction) {

@@ -28,7 +28,7 @@ export function createKeyHandler(tabs, actions) {
         }
 
         const simple = {
-            t: actions.newTab, w: actions.closeTab, l: actions.focusAddress, r: actions.reload, d: actions.bookmark,
+            t: actions.newTab, w: actions.closeTab, l: actions.focusAddress, r: actions.reload,
             h: () => actions.openRoute("history"), p: actions.print,
             "=": () => actions.zoom(0.1), "+": () => actions.zoom(0.1), "-": () => actions.zoom(-0.1), 0: () => actions.zoom(0),
         };

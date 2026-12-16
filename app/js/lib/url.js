@@ -69,14 +69,3 @@ export function gameUrl(url) {
 export const hostOf = (url) => { try { return new URL(url).hostname; } catch { return ""; } };
 export const originOf = (url) => { try { return new URL(url).origin; } catch { return ""; } };
 export const isWeb = (url) => /^https?:\/\//i.test(url);
-
-/** Two addresses count as the same bookmark if they only differ by hash, trailing slash or host case. */
-export function canonical(url) {
-    try {
-        const parsed = new URL(url);
-        parsed.hash = "";
-        return parsed.href.replace(/\/$/, "");
-    } catch {
-        return url;
-    }
-}

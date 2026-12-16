@@ -1,4 +1,3 @@
-import { bookmarks } from "../lib/bookmarks.js";
 import { icon } from "../lib/icons.js";
 import { attachSuggestions } from "../lib/suggest.js";
 import { showMenu } from "./menu.js";
@@ -8,7 +7,7 @@ const use = (element, name) => element.querySelector("use").setAttribute("href",
 export function createToolbar(tabs, actions) {
     const $ = (id) => document.getElementById(id);
     const back = $("back"), forward = $("forward"), reload = $("reload"), address = $("address");
-    const security = $("security"), star = $("star"), more = $("more"), progress = $("progress");
+    const security = $("security"), more = $("more"), progress = $("progress");
     actions.focusAddress = () => { address.focus(); address.select(); };
 
     function refresh() {
@@ -24,23 +23,17 @@ export function createToolbar(tabs, actions) {
         use(security, insecure ? "warn" : "lock");
         security.classList.toggle("warn", insecure);
 
-        const saved = Boolean(bookmarks.find(tab.entry.url));
-        star.classList.toggle("on", saved);
-        use(star, saved ? "star-fill" : "star");
-        star.setAttribute("aria-pressed", saved);
-
         progress.classList.toggle("run", tab.loading);
     }
 
     tabs.on("change", (tab) => { if (tab === tabs.active) refresh(); });
     tabs.on("activate", refresh);
-    bookmarks.watch(refresh);
 
     back.addEventListener("click", actions.back);
     forward.addEventListener("click", actions.forward);
     reload.addEventListener("click", actions.reloadOrStop);
-    star.addEventListener("click", actions.bookmark);
     $("home").addEventListener("click", () => actions.goTo("home"));
+    $("fullscreen").addEventListener("click", actions.fullscreen);
 
     attachSuggestions({
         input: address,
@@ -82,7 +75,7 @@ export function createToolbar(tabs, actions) {
             { label: "watch", icon: "m-tv", run: () => actions.goTo("watch") },
             { label: "music", icon: "m-note", run: () => actions.goTo("music") },
             { label: "chat", icon: "chat", run: () => actions.goTo("chat") },
-            { label: "extensions", icon: "m-grid", run: () => actions.goTo("extensions") },
+            { label: "extensions", icon: "puzzle", run: () => actions.goTo("extensions") },
             { label: "history", icon: "history", shortcut: "Ctrl+H", run: () => actions.goTo("history") },
             { label: "settings", icon: "gear", run: () => actions.goTo("settings") },
             "-",
@@ -90,7 +83,6 @@ export function createToolbar(tabs, actions) {
             { label: "new cloaked window", icon: "window", run: actions.openBlank },
             { label: "reopen closed tab", icon: "history", shortcut: "Ctrl+Shift+T", run: actions.reopenTab, disabled: !tabs.closed.length },
             "-",
-            { label: "bookmark this page", icon: "star", shortcut: "Ctrl+D", run: actions.bookmark },
             { label: "copy link", icon: "copy", run: actions.copyLink },
             { label: "duplicate tab", icon: "copy", run: actions.duplicateTab },
             { node: zoom },
@@ -100,7 +92,7 @@ export function createToolbar(tabs, actions) {
             { label: tab.devtools ? "close devtools" : "devtools", icon: "devtools", shortcut: "F12", run: actions.devtools },
             { label: "open in about:blank", icon: "external", run: actions.openBlank },
             { label: "panic", icon: "close", run: actions.panic },
-        ], { anchor: more, align: "right" });
+        ], { anchor: more, align: "right", closable: true });
     });
 
     refresh();

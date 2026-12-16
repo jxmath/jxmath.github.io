@@ -1,5 +1,6 @@
 import { bootPage, go } from "./boot.js";
 import { settings } from "../lib/settings.js";
+import { createEnginePicker } from "../lib/engines.js";
 import { attachSuggestions } from "../lib/suggest.js";
 
 bootPage();
@@ -30,6 +31,7 @@ const showMessage = () => { message.style.visibility = settings.get("messages") 
 showMessage();
 settings.watch(showMessage);
 
+document.getElementById("engine-slot").replaceWith(createEnginePicker());
 const search = document.getElementById("search");
 search.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && search.value.trim()) go(search.value);

@@ -1,37 +1,205 @@
-@import url("settings.css");
-
 .extensions {
     position: relative;
     z-index: 1;
-    width: min(760px, 100%);
+    width: min(1100px, 100%);
     margin: 0 auto;
-    padding: 28px 24px 48px;
+    padding: 24px 24px 48px;
 }
 
-.extensions header p {
+.extensions .page-search {
+    margin-bottom: 14px;
+}
+
+.extensions select {
+    height: 36px;
+    padding: 0 28px 0 12px;
+    background-color: var(--surface-3);
+    border: 0;
+    border-radius: 999px;
+    color: var(--soft);
+    font-size: 0.85rem;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    background-size: 16px;
+}
+
+.extensions select option {
+    background: var(--surface);
+}
+
+.extensions select:focus,
+.extensions select:focus-visible {
+    background-color: var(--surface-3);
+    outline: none;
+}
+
+.pills.small button {
+    padding: 4px 14px;
+    font-size: 0.85rem;
+}
+
+/* display:flex would otherwise win over the hidden attribute */
+.pills[hidden],
+.extensions select[hidden] {
+    display: none;
+}
+
+.status {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.status:empty {
+    display: none;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 12px;
+    margin-top: 6px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--text);
+    text-align: left;
+}
+
+.badge {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.card-title {
+    display: grid;
+    min-width: 0;
+}
+
+.card-title strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.card-title small {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.card p {
+    display: -webkit-box;
+    flex: 1;
     margin: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--soft);
+    font-size: 0.88rem;
+}
+
+.card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.card-foot .switch {
+    margin-left: auto;
+}
+
+.card-new {
+    place-content: center;
+    min-height: 150px;
+    background: none;
+    border: 1.5px dashed var(--dash);
+    color: var(--soft);
+}
+
+.card-new:hover {
+    background: var(--surface);
+}
+
+#more {
+    display: flex;
+    margin: 20px auto 0;
+}
+
+#more[hidden] {
+    display: none;
+}
+
+.details {
+    width: min(680px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+}
+
+.details p {
+    margin: 0 0 10px;
+    color: var(--soft);
+    font-size: 0.92rem;
+}
+
+.details .meta {
     color: var(--muted);
 }
 
-.extensions h1,
-.extensions h2 {
-    margin: 0 0 4px;
-    font-weight: 500;
+.details .hint {
+    color: var(--muted);
+    font-size: 0.82rem;
 }
 
-.extensions .own {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 32px;
+.details pre {
+    max-height: 260px;
+    margin: 8px 0 12px;
+    padding: 12px;
+    overflow: auto;
+    background: var(--surface-2);
+    border-radius: var(--r-s);
+    font: 0.78rem ui-monospace, monospace;
 }
 
-.extensions .row .actions {
-    align-items: center;
+.details .modal-actions {
+    flex-wrap: wrap;
 }
 
 .script {
     width: min(620px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
 }
 
 .script textarea {

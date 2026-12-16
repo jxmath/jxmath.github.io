@@ -1,9 +1,11 @@
-// The music player lives in the browser frame, not in the music page, so songs keep going while you browse.
+// The music player lives in the browser frame so a song keeps going while you look at another tab. It belongs to the
+// music tab though: close that tab (or send it somewhere else) and the music stops, like any other site.
 import { proxy } from "../lib/proxy.js";
 import { read, write } from "../lib/store.js";
 import { settings } from "../lib/settings.js";
 import { toast } from "../lib/ui.js";
 import { streamUrl } from "../lib/media.js";
+import { audioFor } from "../lib/soundcloud.js";
 
 const RECENT_LIMIT = 50;
 // values arrive from the music page's window; keep our own copies so they outlive it
@@ -18,7 +20,7 @@ function shuffled(list) {
     return out;
 }
 
-export function createPlayer(button, openPage) {
+export function createPlayer() {
     const audio = new Audio();
     const listeners = new Set();
     const local = [];
@@ -30,8 +32,11 @@ export function createPlayer(button, openPage) {
     let shuffle = false;
     let buffering = false;
     let blobUrl = "";
+    let release = () => {}; // lets go of the stream that's playing
+    let proxiedFor = -1; // the load that already moved to the proxy
     let token = 0;
     let failures = 0;
+    let stall = 0;
     audio.volume = read("musicVolume", 0.8);
 
     const current = () => queue[index] ?? null;
@@ -41,10 +46,6 @@ export function createPlayer(button, openPage) {
     });
 
     function emit() {
-        const { track, playing } = state();
-        button.hidden = !track;
-        button.querySelector("use").setAttribute("href", `images/icons.svg#${playing ? "pause" : "play"}`);
-        button.title = track ? `${track.title} by ${track.artist}` : "";
         for (const listener of listeners) {
             try { listener(state()); } catch { listeners.delete(listener); } // its page is gone
         }
@@ -57,20 +58,59 @@ export function createPlayer(button, openPage) {
         write("musicRecent", [track, ...read("musicRecent", []).filter((other) => other.id !== track.id)].slice(0, RECENT_LIMIT));
     }
 
+    /** A song that never starts would leave the player buffering for good, so give it a while and then treat it as failed. */
+    function watch(mine) {
+        clearTimeout(stall);
+        stall = setTimeout(() => {
+            if (mine !== token || !audio.paused && audio.readyState >= 3) return;
+            audio.dispatchEvent(new Event("error"));
+        }, 20_000);
+    }
+
     function load() {
         const track = current();
         if (!track) return;
         token += 1;
+        audio.pause(); // the old song must not keep going while the next one is found
+        watch(token);
         URL.revokeObjectURL(blobUrl);
         blobUrl = "";
+        release();
+        release = () => {};
         buffering = true;
-        audio.src = track.src || streamUrl(track.id);
+        if (track.source === "soundcloud") begin(track, token, false);
+        else audio.src = track.src || streamUrl(track.id);
         if ("mediaSession" in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist, artwork: track.art ? [{ src: track.art }] : [] });
         }
         remember(track);
-        start();
+        if (track.source !== "soundcloud") start();
         emit();
+    }
+
+    /** SoundCloud links are signed and short lived, so one is asked for each time a song starts. */
+    async function begin(track, mine, proxied) {
+        try {
+            const stream = await audioFor(track, audio, { proxied });
+            if (mine !== token) return stream.release();
+            release = stream.release;
+            audio.src = stream.url;
+            start();
+        } catch (error) {
+            if (mine !== token) return;
+            console.warn(`couldn't start ${track.title}: ${error.message}`);
+            if (proxied) return skip(track);
+            proxiedFor = mine;
+            begin(track, mine, true);
+        }
+    }
+
+    function skip(track) {
+        buffering = false;
+        failures += 1;
+        toast(`couldn't play ${track.title}`);
+        if (failures < 3 && index < queue.length - 1) move(1);
+        else emit();
     }
 
     function move(step) {
@@ -83,7 +123,15 @@ export function createPlayer(button, openPage) {
     audio.addEventListener("error", async () => {
         const track = current();
         const mine = token;
-        if (!track) return;
+        if (!track || !audio.src) return;
+        if (track.source === "soundcloud") {
+            // the first try was direct; the second goes through the proxy
+            if (proxiedFor !== mine) {
+                proxiedFor = mine;
+                return void begin(track, mine, true);
+            }
+            return skip(track);
+        }
         if (!blobUrl && !track.src) {
             try {
                 const blob = await proxy.fetchBlob(streamUrl(track.id));
@@ -96,13 +144,9 @@ export function createPlayer(button, openPage) {
                 if (mine !== token) return;
             }
         }
-        buffering = false;
-        failures += 1;
-        toast(`couldn't play ${track.title}`);
-        if (failures < 3 && index < queue.length - 1) move(1);
-        else emit();
+        skip(track);
     });
-    audio.addEventListener("playing", () => { failures = 0; buffering = false; emit(); });
+    audio.addEventListener("playing", () => { failures = 0; buffering = false; clearTimeout(stall); emit(); });
     audio.addEventListener("waiting", () => { buffering = true; emit(); });
     audio.addEventListener("ended", () => {
         if (repeat === 2) { audio.currentTime = 0; start(); }
@@ -148,6 +192,26 @@ export function createPlayer(button, openPage) {
             emit();
         },
         cycleRepeat() { repeat = (repeat + 1) % 3; write("musicRepeat", repeat); emit(); },
+        /** Everything stops and the queue is dropped; used when the music tab goes away. */
+        stop() {
+            if (!queue.length && audio.paused) return;
+            token += 1;
+            clearTimeout(stall);
+            audio.pause();
+            audio.removeAttribute("src");
+            audio.load();
+            URL.revokeObjectURL(blobUrl);
+            blobUrl = "";
+            release();
+            release = () => {};
+            queue = [];
+            unshuffled = null;
+            index = -1;
+            buffering = false;
+            version += 1;
+            if ("mediaSession" in navigator) navigator.mediaSession.metadata = null;
+            emit();
+        },
         toggle() { if (current()) audio.paused ? start() : audio.pause(); },
         next: () => move(1),
         previous() { audio.currentTime > 4 ? (audio.currentTime = 0) : move(-1); },
@@ -169,7 +233,5 @@ export function createPlayer(button, openPage) {
             try { navigator.mediaSession.setActionHandler(action, run); } catch { /* not supported */ }
         }
     }
-    button.addEventListener("click", api.toggle);
-    button.addEventListener("contextmenu", (event) => { event.preventDefault(); openPage(); });
     return api;
 }

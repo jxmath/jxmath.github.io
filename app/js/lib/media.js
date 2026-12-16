@@ -1,20 +1,11 @@
+import { getJson } from "./net.js";
+import * as soundcloud from "./soundcloud.js";
+
 // Where watch and music get their data. All free public APIs that need no key:
-// Internet Archive (old films and cartoons), TVmaze (shows), AniList (anime) and Audius (music).
+// Internet Archive (old films and cartoons), TVmaze (shows), AniList (anime) and SoundCloud or Audius (music).
 const TIMEOUT_MS = 10_000;
 const ARCHIVE = "https://archive.org";
 const AUDIUS = "https://api.audius.co/v1";
-
-/** Direct first; if the network blocks it, go through the proxy (GET only). */
-async function getJson(url) {
-    try {
-        const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-        if (response.ok) return await response.json();
-        throw new Error(`responded ${response.status}`);
-    } catch (error) {
-        const { proxy } = await import("./proxy.js");
-        try { return JSON.parse(await proxy.fetchText(url)); } catch { throw error; }
-    }
-}
 
 const plain = (html) => (html ? new DOMParser().parseFromString(html, "text/html").body.textContent.trim() : "");
 
@@ -135,18 +126,41 @@ async function audius(path, params = {}) {
 
 const playable = (list) => list.filter((track) => track.is_streamable !== false && !track.is_delete).map(trackFrom);
 
-export async function tracks({ query = "", genre = "" } = {}) {
-    if (query) return playable(await audius("tracks/search", { query, limit: "30" }));
-    return playable(await audius("tracks/trending", genre ? { genre, limit: "50" } : { limit: "50" }));
+const AUDIUS_GENRES = { hiphoprap: "Hip-Hop/Rap", pop: "Pop", rbsoul: "R&B/Soul", electronic: "Electronic", lofi: "Lo-Fi", rock: "Rock", country: "Country" };
+
+let soundcloudDownUntil = 0;
+
+/** SoundCloud has the catalogue; Audius answers when SoundCloud can't be reached from here. */
+async function either(main, backup) {
+    if (Date.now() >= soundcloudDownUntil) {
+        try {
+            // a network that swallows requests would otherwise keep the page waiting on a service that won't answer
+            return await Promise.race([main(), new Promise((_, reject) => setTimeout(() => reject(new Error("took too long")), 15_000))]);
+        } catch (error) {
+            console.warn(`soundcloud: ${error.message}; using audius for a while`);
+            soundcloudDownUntil = Date.now() + 2 * 60_000;
+        }
+    }
+    return backup();
 }
 
-export const searchArtists = async (query) => (await audius("users/search", { query, limit: "12" })).map(artistFrom);
-export const searchPlaylists = async (query) => (await audius("playlists/search", { query, limit: "12" })).map(listFrom);
-export const trendingPlaylists = async () => (await audius("playlists/trending", { limit: "16" })).map(listFrom);
+export const tracks = ({ query = "", genre = "" } = {}) => either(
+    () => soundcloud.tracks({ query, genre }),
+    async () => {
+        if (query) return playable(await audius("tracks/search", { query, limit: "30" }));
+        const params = AUDIUS_GENRES[genre] ? { genre: AUDIUS_GENRES[genre], limit: "50" } : { limit: "50" };
+        return playable(await audius("tracks/trending", params));
+    },
+);
+
+export const searchArtists = (query) => either(() => soundcloud.searchArtists(query), async () => (await audius("users/search", { query, limit: "12" })).map(artistFrom));
+export const searchPlaylists = (query) => either(() => soundcloud.searchPlaylists(query), async () => (await audius("playlists/search", { query, limit: "12" })).map(listFrom));
+export const trendingPlaylists = () => either(() => soundcloud.trendingPlaylists(), async () => (await audius("playlists/trending", { limit: "16" })).map(listFrom));
 
 /** The songs behind an artist or playlist card. */
-export async function collection({ kind, id }) {
-    const path = kind === "artist" ? `users/${encodeURIComponent(id)}/tracks` : `playlists/${encodeURIComponent(id)}/tracks`;
+export async function collection(entry) {
+    if (entry.source === "soundcloud") return soundcloud.collection(entry);
+    const path = entry.kind === "artist" ? `users/${encodeURIComponent(entry.id)}/tracks` : `playlists/${encodeURIComponent(entry.id)}/tracks`;
     return playable(await audius(path, { limit: "100" }));
 }
 
@@ -162,6 +176,9 @@ const timedLines = (lrc) => lrc.split("\n").flatMap((row) => {
 
 /** Resolves to { synced, lines }, { instrumental: true }, or null when nothing matches this recording. */
 export async function lyrics({ title, artist, duration }) {
+    // uploads are often named "artist - song"; the part before the dash is the real artist
+    const named = title.match(/^(.{2,60}?)\s+-\s+(.+)$/);
+    if (named) [, artist, title] = named;
     const params = new URLSearchParams({ track_name: bareTitle(title), artist_name: artist });
     const found = await getJson(`https://lrclib.net/api/search?${params}`);
     // a different length means a different edit, and its timings (or words) would be wrong

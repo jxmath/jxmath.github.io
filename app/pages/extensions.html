@@ -16,10 +16,16 @@
 <body>
     <main class="extensions">
         <aside class="ad" data-ad="extensions-top"></aside>
-        <header><h1>extensions</h1><p>They apply to proxied pages. Reload a page after turning one on or off.</p></header>
-        <div id="built-in"></div>
-        <header class="own"><h2>your scripts</h2><button class="btn primary" id="new">new script</button></header>
-        <div id="custom"></div>
+        <div class="pills" id="views" role="tablist"></div>
+        <label class="search-bar page-search">
+            <svg class="icon"><use href="../images/icons.svg#search"/></svg>
+            <input type="text" id="search" placeholder="search the store" autocomplete="off" spellcheck="false" aria-label="search extensions">
+            <select class="bar-extra" id="sort" aria-label="sort by"></select>
+        </label>
+        <div class="pills small" id="sites" aria-label="made for"></div>
+        <div class="status" id="status" role="status"></div>
+        <div class="cards" id="cards"></div>
+        <button class="btn" id="more" hidden>load more</button>
         <aside class="ad" data-ad="extensions-bottom"></aside>
     </main>
     <script type="module" src="../js/pages/extensions.js"></script>
