@@ -685,9 +685,7 @@ html[data-noise="on"] .pane.game::after {
 .palette-group {
     margin: 10px 8px 4px;
     color: var(--muted);
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 0.8rem;
 }
 
 .palette-group:first-child {

@@ -350,7 +350,7 @@ export function createPalette(tabs, actions) {
                 const row = Object.assign(document.createElement("button"), { type: "button", className: `palette-row ${item.kind}` });
                 row.setAttribute("role", "option");
                 const lead = Object.assign(document.createElement("span"), { className: "palette-lead" });
-                if (item.game) {
+                if (item.game && (item.game.cover || item.game.covers?.length)) {
                     const image = Object.assign(new Image(), { alt: "", decoding: "async", referrerPolicy: "no-referrer", draggable: false });
                     lead.append(image);
                     loadCover(image, lead, item.game);
