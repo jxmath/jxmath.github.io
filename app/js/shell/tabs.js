@@ -4,6 +4,7 @@ import { read, write, remove } from "../lib/store.js";
 import { originOf, routeUrl } from "../lib/url.js";
 import { settings } from "../lib/settings.js";
 import { asset } from "../lib/icons.js";
+import { toast } from "../lib/ui.js";
 
 const MAX_CLOSED = 15;
 const DRAG_THRESHOLD = 5;
@@ -19,8 +20,29 @@ export class Tabs extends EventTarget {
         this.list = [];
         this.active = null;
         this.closed = [];
+        this.group = null; // two tabs shown side by side: [left, right]
+        this.activatedAt = 0;
+        this.ratio = 0.5; // how much of the width the left one gets
         this.contextMenu = onContextMenu;
         this.keydown = onKey;
+        this.divider = Object.assign(document.createElement("div"), { className: "split-divider", hidden: true, tabIndex: 0 });
+        this.divider.setAttribute("role", "separator");
+        this.divider.setAttribute("aria-orientation", "vertical");
+        this.divider.setAttribute("aria-label", "resize split screen");
+        this.divider.addEventListener("pointerdown", (event) => this.dragDivider(event));
+        this.divider.addEventListener("keydown", (event) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
+            this.setRatio(this.ratio + (event.key === "ArrowLeft" ? -0.03 : 0.03));
+        });
+        this.divider.addEventListener("dblclick", () => this.setRatio(0.5));
+        viewport.append(this.divider);
+        // a click inside a page frame never reaches this document, but the window losing focus tells us which side was used
+        window.addEventListener("blur", () => setTimeout(() => {
+            if (performance.now() - this.activatedAt < 500) return; // focus is still settling after we switched tabs ourselves
+            const side = this.group?.find((tab) => tab.iframe === document.activeElement);
+            if (side && side !== this.active) this.activate(side);
+        }, 0));
         newTabButton.addEventListener("click", () => this.create(routeUrl("home")));
         strip.addEventListener("dblclick", (event) => { if (event.target === strip) this.create(routeUrl("home")); });
     }
@@ -59,6 +81,7 @@ export class Tabs extends EventTarget {
         if (snapshot) this.closed.unshift(snapshot);
         this.closed.length = Math.min(this.closed.length, MAX_CLOSED);
 
+        if (this.group?.includes(tab)) this.group = null;
         this.list.splice(index, 1);
         tab.destroy();
         tab.el.remove();
@@ -84,17 +107,78 @@ export class Tabs extends EventTarget {
 
     activate(tab) {
         this.active = tab;
+        this.activatedAt = performance.now();
         if (tab.pending && !this.restoring) tab.load();
-        for (const other of this.list) {
-            const on = other === tab;
-            other.el.classList.toggle("active", on);
-            other.el.setAttribute("aria-selected", on);
-            other.pane.classList.toggle("active", on);
-        }
+        this.layout();
         tab.el.scrollIntoView({ inline: "nearest", block: "nearest" });
         this.emit("activate", tab);
         this.changed(tab);
         setTimeout(() => tab.focusPage(), 0); // after the click that picked the tab has finished moving focus
+    }
+
+    // ---------- split screen ----------
+
+    get splitting() { return Boolean(this.group?.includes(this.active)); }
+
+    /** Shows which panes are visible: the active tab, plus its partner while a split is on. */
+    layout() {
+        const showing = this.splitting ? this.group : null;
+        this.viewport.style.setProperty("--split", this.ratio);
+        for (const tab of this.list) {
+            const on = tab === this.active;
+            const side = showing ? showing.indexOf(tab) : -1;
+            tab.el.classList.toggle("active", on);
+            tab.el.classList.toggle("in-split", Boolean(this.group?.includes(tab)));
+            tab.el.setAttribute("aria-selected", on);
+            tab.pane.classList.toggle("active", on);
+            tab.pane.classList.toggle("beside", side >= 0);
+            tab.pane.classList.toggle("split-a", side === 0);
+            tab.pane.classList.toggle("split-b", side === 1);
+        }
+        this.divider.hidden = !showing;
+        if (showing && !this.restoring) for (const tab of showing) if (tab.pending) tab.load();
+    }
+
+    /** Puts `other` (or a new tab) beside the current one. */
+    split(other) {
+        if (this.viewport.clientWidth < 640) return toast("the window is too narrow for split screen");
+        const first = this.active;
+        if (!first || other === first) return;
+        other ??= this.create(routeUrl("home"), { activate: false, after: first });
+        this.group = [first, other];
+        this.ratio = 0.5;
+        this.activate(other);
+    }
+
+    unsplit() {
+        if (!this.group) return;
+        this.group = null;
+        this.layout();
+        this.emit("change", this.active);
+        this.active?.focusPage();
+    }
+
+    toggleSplit() { this.splitting ? this.unsplit() : this.split(); }
+
+    setRatio(value) {
+        this.ratio = Math.min(0.8, Math.max(0.2, value));
+        this.viewport.style.setProperty("--split", this.ratio);
+    }
+
+    dragDivider(event) {
+        event.preventDefault();
+        const box = this.viewport.getBoundingClientRect();
+        this.viewport.classList.add("splitting"); // frames would swallow the pointer, so they ignore it while dragging
+        const move = (e) => this.setRatio((e.clientX - box.left) / box.width);
+        const stop = () => {
+            this.viewport.classList.remove("splitting");
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", stop);
+            window.removeEventListener("pointercancel", stop);
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", stop);
+        window.addEventListener("pointercancel", stop);
     }
 
     step(direction) {

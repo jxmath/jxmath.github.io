@@ -123,8 +123,54 @@ with sync_playwright() as p:
     page.click("#more"); page.wait_for_timeout(200)
     labels = page.locator(".menu button").all_inner_texts()
     check("menu has fullscreen/devtools/zoom", any("fullscreen" in l for l in labels) and any("devtools" in l for l in labels) and page.locator(".menu .zoom-row").count() == 1)
-    page.click(".menu .menu-x"); page.wait_for_timeout(200)
-    check("the menu has an X that closes it", page.locator(".menu").count() == 0)
+    page.keyboard.press("Escape"); page.wait_for_timeout(200)
+    check("the menu closes with escape", page.locator(".menu").count() == 0)
+
+    # export and import data keeps game saves and never carries logins
+    saved = page.evaluate("""async () => {
+  const b = await import('/app/js/lib/backup.js');
+  localStorage.setItem('selenite.cc@level', '7');
+  localStorage.setItem('www.youtube.com@token', 'secret');
+  await new Promise((res, rej) => { const r = indexedDB.open('https://selenite.cc@saves', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => { const t = r.result.transaction('s','readwrite'); t.objectStore('s').put({coins: 42, bytes: new Uint8Array([1,2,3])}, 'slot1'); t.oncomplete = () => { r.result.close(); res(); }; }; r.onerror = rej; });
+  const file = await b.createBackup();
+  const data = await b.readBackup(file);
+  const text = b.describeBackup(data);
+  localStorage.removeItem('selenite.cc@level');
+  await new Promise((res) => { const r = indexedDB.deleteDatabase('https://selenite.cc@saves'); r.onsuccess = res; });
+  await b.restoreBackup(data);
+  const level = localStorage.getItem('selenite.cc@level');
+  const got = await new Promise((res) => { const r = indexedDB.open('https://selenite.cc@saves'); r.onsuccess = () => { const q = r.result.transaction('s').objectStore('s').get('slot1'); q.onsuccess = () => { r.result.close(); res(q.result); }; }; });
+  return { text, level, coins: got?.coins, bytes: [...(got?.bytes ?? [])], loginKept: 'www.youtube.com@token' in data.saves };
+}""")
+    check("export and import brings game saves back, and leaves logins out", saved["level"] == "7" and saved["coins"] == 42 and saved["bytes"] == [1, 2, 3] and not saved["loginKept"] and "2 game saves" in saved["text"], str(saved))
+
+    # command palette
+    page.keyboard.press("Control+k"); page.wait_for_timeout(300)
+    check("ctrl+k opens the command palette", page.locator(".palette input").count() == 1)
+    page.keyboard.type("setap"); page.wait_for_timeout(200)
+    top = page.locator(".palette-row[aria-selected=true] .palette-label").first.inner_text()
+    check("palette finds things with a few letters", "settings" in top, top)
+    page.keyboard.press("Escape"); page.wait_for_timeout(200)
+    check("escape closes the palette", page.locator(".palette").count() == 0)
+    page.keyboard.press("Control+k"); page.keyboard.type("settings appearance"); page.wait_for_timeout(200); page.keyboard.press("Enter"); page.wait_for_timeout(1500)
+    check("palette opens a settings section", "appearance" in page.frame_locator(".pane.active iframe").locator(".tab-link[aria-selected=true]").first.inner_text(), "")
+    page.keyboard.press("Control+k"); page.keyboard.type("example.org"); page.wait_for_timeout(200)
+    check("palette offers to open an address", "go to example.org" in page.locator(".palette-row").first.inner_text())
+    page.keyboard.press("Escape")
+
+    # split screen
+    count_before = page.locator(".tab").count()
+    page.keyboard.press("Control+\\"); page.wait_for_timeout(800)
+    check("split screen shows two panes and a divider", page.locator(".pane.beside").count() == 2 and page.locator(".split-divider:visible").count() == 1 and page.locator(".tab").count() == count_before + 1)
+    left = page.locator(".pane.split-a").bounding_box(); right = page.locator(".pane.split-b").bounding_box()
+    check("the two panes sit side by side", left["x"] < right["x"] and abs(left["width"] - right["width"]) < 4, str((left, right)))
+    box = page.locator(".split-divider").bounding_box()
+    page.mouse.move(box["x"] + 3, box["y"] + 100); page.mouse.down(); page.mouse.move(box["x"] - 250, box["y"] + 100, steps=6); page.mouse.up(); page.wait_for_timeout(200)
+    resized = page.locator(".pane.split-a").bounding_box()
+    check("dragging the divider resizes the panes", resized["width"] < left["width"] - 150, str(resized))
+    page.keyboard.press("Control+\\"); page.wait_for_timeout(400)
+    check("split screen closes again", page.locator(".pane.beside").count() == 0 and page.locator(".split-divider:visible").count() == 0)
+    page.keyboard.press("Control+w"); page.wait_for_timeout(400)
 
     # history page has no bookmark buttons, and the toolbar has no star
     page.fill("#address", "jxmath://history"); page.press("#address", "Enter"); page.wait_for_timeout(700)

@@ -5,7 +5,7 @@ import { SOURCES } from "../lib/games.js";
 import { CLOAKS, activeCloakType, cloakFor, cloakIconSrc, customCloak } from "../lib/cloaks.js";
 import { read, remove, watch, write, writeString } from "../lib/store.js";
 import { history } from "../lib/history.js";
-import { createBackup, readBackup, restoreBackup } from "../lib/backup.js";
+import { createBackup, describeBackup, readBackup, restoreBackup } from "../lib/backup.js";
 import { confirmDialog, toast } from "../lib/ui.js";
 import { icon } from "../lib/icons.js";
 import { mockup, readTokens, setTokens } from "../lib/theme.js";
@@ -164,7 +164,7 @@ async function chooseBackup(file) {
     try { data = await readBackup(file); } catch (error) { return toast(error.message); }
     confirmDialog({
         title: "import this file?",
-        message: "it replaces what you have now with what is in the file. your other tabs will close, and imported scripts stay off until you turn them on.",
+        message: `this file has ${describeBackup(data)}. it replaces what you have now. your other tabs will close, and imported scripts stay off until you turn them on.`,
         confirm: "import",
         danger: true,
         onConfirm: async () => {
@@ -188,7 +188,7 @@ function backupRow() {
         if (picker.files[0]) chooseBackup(picker.files[0]);
         picker.value = "";
     });
-    return row("import and export data", "Game saves, settings, history, lists and scripts in one file. Keep it somewhere safe, like Drive. Site logins aren't included.",
+    return row("export and import data", "Every game save, plus settings, history, lists and scripts, in one file. Export before a site gets blocked, then import it on the new address. Site logins aren't included.",
         el("div", { className: "actions" }, button("export data", downloadBackup, "primary"), button("import data", () => picker.click()), picker));
 }
 

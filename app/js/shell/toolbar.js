@@ -85,6 +85,7 @@ export function createToolbar(tabs, actions) {
             "-",
             { label: "copy link", icon: "copy", run: actions.copyLink },
             { label: "duplicate tab", icon: "copy", run: actions.duplicateTab },
+            { label: tabs.splitting ? "close split screen" : "split screen", icon: "split", shortcut: "Ctrl+\\", run: actions.toggleSplit },
             { node: zoom },
             { label: "fullscreen", icon: "fullscreen", shortcut: "F11", run: actions.fullscreen },
             { label: "print", icon: "print", shortcut: "Ctrl+P", run: actions.print },
@@ -92,7 +93,7 @@ export function createToolbar(tabs, actions) {
             { label: tab.devtools ? "close devtools" : "devtools", icon: "devtools", shortcut: "F12", run: actions.devtools },
             { label: "open in about:blank", icon: "external", run: actions.openBlank },
             { label: "panic", icon: "close", run: actions.panic },
-        ], { anchor: more, align: "right", closable: true });
+        ], { anchor: more, align: "right" });
     });
 
     refresh();

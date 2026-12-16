@@ -12,6 +12,7 @@ import { createDevtools } from "./devtools.js";
 import { toast } from "../lib/ui.js";
 import { startCloak } from "./cloak.js";
 import { createPlayer } from "./player.js";
+import { createPalette } from "./palette.js";
 
 setTimeout(() => proxy.warm(), 0); // the engine starts first thing; everything else can wait for it
 followSettings();
@@ -28,6 +29,7 @@ const tabs = new Tabs({
     onContextMenu: (tab, event) => showMenu([
         { label: "reload", icon: "reload", run: () => tab.reload() },
         { label: "duplicate", icon: "copy", run: () => tabs.duplicate(tab) },
+        { label: "split with this tab", icon: "split", run: () => tabs.split(tab), disabled: tab === tabs.active },
         { label: tab.pinned ? "unpin" : "pin", icon: "pin", run: () => tabs.togglePin(tab) },
         "-",
         { label: "close", icon: "close", shortcut: "Ctrl+W", run: () => tabs.close(tab) },
@@ -38,6 +40,8 @@ const tabs = new Tabs({
 
 tabs.devtools = createDevtools(tabs);
 const actions = createActions(tabs, tabs.devtools);
+const palette = createPalette(tabs, actions);
+actions.palette = palette.toggle;
 holder.onKey = createKeyHandler(tabs, actions);
 document.addEventListener("keydown", holder.onKey, true);
 createToolbar(tabs, actions);

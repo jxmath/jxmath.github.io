@@ -15,23 +15,11 @@ function closeMenu() {
  * Pops a menu at `point` ({ x, y }) or under `anchor` (an element). Items are
  * { label, icon, shortcut, run, disabled }, a "-" separator, or { node } for a custom row.
  */
-export function showMenu(items, { point, anchor, align = "left", closable = false }) {
+export function showMenu(items, { point, anchor, align = "left" }) {
     closeMenu();
     const element = document.createElement("div");
     element.className = "menu";
     element.setAttribute("role", "menu");
-
-    if (closable) {
-        const head = document.createElement("div");
-        head.className = "menu-head";
-        const close = document.createElement("button");
-        close.className = "menu-x";
-        close.setAttribute("aria-label", "close menu");
-        close.innerHTML = icon("close");
-        close.addEventListener("click", closeMenu);
-        head.append(close);
-        element.append(head);
-    }
 
     for (const item of items) {
         if (item === "-") { element.append(document.createElement("hr")); continue; }

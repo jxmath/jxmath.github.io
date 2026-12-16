@@ -4,7 +4,11 @@ const isMac = /mac/i.test(navigator.platform);
 
 /** Returns a keydown handler for the shell and every page frame. Browsers reserve a few combos (Ctrl+T, Ctrl+W); the rest work everywhere. */
 export function createKeyHandler(tabs, actions) {
+    // an internal page reports each key twice (its own forwarder and the one the shell attaches), and a toggle must only run once
+    const seen = new WeakSet();
     return function onKey(event) {
+        if (seen.has(event)) return;
+        seen.add(event);
         if (handlePanicKey(event)) return;
         const mod = isMac ? event.metaKey : event.ctrlKey;
         const key = event.key.toLowerCase();
@@ -29,7 +33,7 @@ export function createKeyHandler(tabs, actions) {
 
         const simple = {
             t: actions.newTab, w: actions.closeTab, l: actions.focusAddress, r: actions.reload,
-            h: () => actions.openRoute("history"), p: actions.print,
+            h: () => actions.openRoute("history"), p: actions.print, k: actions.palette, "\\": actions.toggleSplit,
             "=": () => actions.zoom(0.1), "+": () => actions.zoom(0.1), "-": () => actions.zoom(-0.1), 0: () => actions.zoom(0),
         };
         if (simple[key]) run(simple[key]);

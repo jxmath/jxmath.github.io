@@ -310,9 +310,71 @@ body.shell {
     background: var(--bg);
 }
 
-.pane.active {
+.pane.active,
+.pane.beside {
     display: block;
+}
+
+.pane.active:not(.beside) {
     animation: fade 0.2s var(--motion-ease);
+}
+
+/* split screen: two panes with a draggable bar between them */
+.pane.split-a {
+    right: auto;
+    width: calc(var(--split, 0.5) * 100% - 3px);
+}
+
+.pane.split-b {
+    left: auto;
+    width: calc((1 - var(--split, 0.5)) * 100% - 3px);
+}
+
+.pane.beside iframe {
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+    transition: outline-color var(--motion-control) var(--motion-ease);
+}
+
+.pane.beside.active iframe {
+    outline-color: var(--accent);
+}
+
+.split-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--split, 0.5) * 100% - 3px);
+    z-index: 5;
+    width: 6px;
+    background: var(--line);
+    cursor: col-resize;
+    transition: background var(--motion-control) var(--motion-ease);
+}
+
+.split-divider[hidden] {
+    display: none;
+}
+
+.split-divider:hover,
+.split-divider:focus-visible,
+.viewport.splitting .split-divider {
+    background: var(--accent);
+}
+
+.viewport.splitting iframe {
+    pointer-events: none;
+}
+
+.tab.in-split .tab-title::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    vertical-align: middle;
+    background: var(--accent);
+    border-radius: 50%;
 }
 
 .pane iframe {
@@ -335,6 +397,7 @@ body.shell {
 }
 
 .pane:fullscreen {
+    width: 100% !important;
     background: #000;
 }
 
@@ -463,25 +526,6 @@ html[data-noise="on"] .pane.game::after {
     font-size: 0.78rem;
 }
 
-.menu-head {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 2px;
-}
-
-.menu .menu-x {
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    justify-content: center;
-    color: var(--soft);
-}
-
-.menu .menu-x .icon {
-    width: 15px;
-    height: 15px;
-}
-
 .menu hr {
     height: 1px;
     margin: 6px 4px;
@@ -520,4 +564,89 @@ html[data-noise="on"] .pane.game::after {
 
 .toolbar {
     position: relative;
+}
+
+/* command palette */
+.palette {
+    position: fixed;
+    inset: 0;
+    z-index: 400;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 13vh 16px 16px;
+    background: rgba(0, 0, 0, 0.45);
+    animation: fade var(--motion-control) var(--motion-ease);
+}
+
+.palette-card {
+    display: grid;
+    gap: 10px;
+    width: min(620px, 100%);
+    max-height: 70vh;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-l, 18px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    animation: rise var(--motion-control) var(--ease);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.palette-list {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    overflow-y: auto;
+}
+
+.palette-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 0.95rem;
+    text-align: left;
+}
+
+.palette-row .icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--soft);
+}
+
+.palette-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.palette-hint {
+    flex: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.palette-row[aria-selected="true"] {
+    background: color-mix(in srgb, var(--text) 13%, var(--surface));
+}
+
+.palette-row[aria-selected="true"] .icon {
+    color: var(--accent);
+}
+
+.palette-empty,
+.palette-foot {
+    margin: 0;
+    padding: 6px 12px;
+    color: var(--muted);
+    font-size: 0.8rem;
 }

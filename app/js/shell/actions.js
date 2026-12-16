@@ -30,6 +30,8 @@ export function createActions(tabs, devtools) {
             if (!entry) return;
             try { await navigator.clipboard.writeText(entry.display); toast("link copied"); } catch { toast("couldn't copy the link"); }
         },
+        toggleSplit: () => tabs.toggleSplit(),
+        palette: () => {},
         openBlank: launchBlank,
         panic,
     };

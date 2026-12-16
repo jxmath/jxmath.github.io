@@ -18,7 +18,9 @@ luh calm proxy site i made for school
 - tab cloaks, about:blank and a panic key
 - history can be switched off
 - a connection check for when your network is blocking stuff, and a server you can host yourself
-- export and import all your data
+- export and import data: every game save, settings and lists in one file, so a blocked site doesn't cost you your progress
+- a command palette on ctrl+k for games, tabs, settings and sites
+- split screen (ctrl+\) with a draggable divider
 - 12 themes or make your own
 
 ## running it

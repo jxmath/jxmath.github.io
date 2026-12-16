@@ -151,7 +151,7 @@ export async function createBackup() {
         if (!isGameDatabase(name, hosts)) continue;
         try { databases.push(await dumpDatabase(name)); } catch (error) { console.warn(`couldn't back up ${name}: ${error.message}`); }
     }
-    const json = JSON.stringify({ app: "jxmath", version: 1, hosts: [...hosts], site, saves, databases });
+    const json = JSON.stringify({ app: "jxmath", version: 1, created: Date.now(), hosts: [...hosts], site, saves, databases });
     return new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
 }
 
@@ -185,4 +185,11 @@ export async function restoreBackup(data) {
     for (const key of SITE_KEYS) if (typeof data.site[key] === "string") localStorage.setItem(key, key === "extensions" ? disarm(data.site[key]) : data.site[key]);
     for (const [key, value] of Object.entries(data.saves)) if (isGameKey(key, hosts) && typeof value === "string") localStorage.setItem(key, value);
     for (const database of data.databases) if (isGameDatabase(database.name, hosts)) await restoreDatabase(database);
+}
+
+/** What a backup holds, in words, so people see what they're about to bring back. */
+export function describeBackup(data) {
+    const games = Object.keys(data.saves).length + data.databases.length;
+    const made = data.created ? new Date(data.created).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
+    return `${made ? `made ${made}, ` : ""}${games} game save${games === 1 ? "" : "s"} and your settings`;
 }

@@ -168,7 +168,7 @@ export class Tab {
         this.icon = entry.game?.cover || (entry.kind === "route" ? "" : quickFavicon(entry.url));
 
         if (entry.kind === "route") {
-            this.iframe.contentWindow.location.replace(pageUrl(entry.route));
+            this.iframe.contentWindow.location.replace(pageUrl(entry.route) + (entry.url.match(/#\S*$/)?.[0] ?? ""));
             return;
         }
         try {

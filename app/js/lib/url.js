@@ -28,7 +28,7 @@ export function resolveInput(value) {
     const internal = text.match(/^(?:jxmath:\/\/|about:)([a-z]*)/i);
     if (internal) {
         const name = ALIASES[internal[1].toLowerCase()] ?? (internal[1].toLowerCase() || "home");
-        if (ROUTES[name] && name !== "notfound") return { kind: "route", route: name, url: routeUrl(name) };
+        if (ROUTES[name] && name !== "notfound") return { kind: "route", route: name, url: routeUrl(name) + (text.match(/#\S*$/)?.[0] ?? "") };
         if (/^jxmath:\/\//i.test(text)) return { kind: "route", route: "notfound", url: text };
     }
     const search = () => ({ kind: "web", url: searchUrl(text), searched: true });
