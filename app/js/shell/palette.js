@@ -155,6 +155,7 @@ export function createPalette(tabs, actions) {
     let root = null;
     let rows = []; // what's on screen, in order, headers excluded
     let selected = 0;
+    let resting = 0; // the keyboard's row; the highlight goes back to it when the pointer leaves
     let games = null;
     let mode = "all";
     let before = null;
@@ -340,6 +341,7 @@ export function createPalette(tabs, actions) {
 
     function paint(groups, query) {
         const list = root.querySelector(".palette-list");
+        if (!list.dataset.bound) { list.dataset.bound = "1"; list.addEventListener("pointerleave", () => { if (selected !== resting) { selected = resting; mark(false); } }); }
         list.replaceChildren();
         rows = [];
         for (const { kind, list: items } of groups) {
@@ -388,7 +390,7 @@ export function createPalette(tabs, actions) {
         const input = root.querySelector("input");
         const parsed = parse(input.value);
         if (parsed.mode !== mode) { mode = parsed.mode; drawChips(); }
-        selected = 0;
+        selected = 0; resting = 0;
         paint(search(input.value), input.value);
     }
 
@@ -439,7 +441,7 @@ export function createPalette(tabs, actions) {
             if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
             else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
-                if (rows.length) selected = (selected + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
+                if (rows.length) { selected = (selected + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length; resting = selected; }
                 mark(true);
             } else if (event.key === "Enter") { event.preventDefault(); choose(selected); }
             else if (event.key === "Tab") {
