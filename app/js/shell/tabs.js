@@ -36,6 +36,12 @@ export class Tabs extends EventTarget {
             this.setRatio(this.ratio + (event.key === "ArrowLeft" ? -0.03 : 0.03));
         });
         this.divider.addEventListener("dblclick", () => this.setRatio(0.5));
+        const end = Object.assign(document.createElement("button"), { type: "button", className: "split-end", innerHTML: icon("close") });
+        end.setAttribute("aria-label", "close split screen");
+        end.title = "close split screen";
+        end.addEventListener("pointerdown", (event) => event.stopPropagation());
+        end.addEventListener("click", () => this.unsplit());
+        this.divider.append(end);
         viewport.append(this.divider);
         // a click inside a page frame never reaches this document, but the window losing focus tells us which side was used
         window.addEventListener("blur", () => setTimeout(() => {

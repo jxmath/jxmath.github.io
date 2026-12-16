@@ -29,7 +29,9 @@ const tabs = new Tabs({
     onContextMenu: (tab, event) => showMenu([
         { label: "reload", icon: "reload", run: () => tab.reload() },
         { label: "duplicate", icon: "copy", run: () => tabs.duplicate(tab) },
-        { label: "split with this tab", icon: "split", run: () => tabs.split(tab), disabled: tab === tabs.active },
+        tabs.group?.includes(tab)
+            ? { label: "close split screen", icon: "split", run: () => tabs.unsplit() }
+            : { label: "split with this tab", icon: "split", run: () => tabs.split(tab), disabled: tab === tabs.active },
         { label: tab.pinned ? "unpin" : "pin", icon: "pin", run: () => tabs.togglePin(tab) },
         "-",
         { label: "close", icon: "close", shortcut: "Ctrl+W", run: () => tabs.close(tab) },
@@ -42,6 +44,8 @@ tabs.devtools = createDevtools(tabs);
 const actions = createActions(tabs, tabs.devtools);
 const palette = createPalette(tabs, actions);
 actions.palette = palette.toggle;
+// get the game list ready so searching for a game works the first time
+setTimeout(() => palette.warm(), 4000);
 holder.onKey = createKeyHandler(tabs, actions);
 document.addEventListener("keydown", holder.onKey, true);
 createToolbar(tabs, actions);

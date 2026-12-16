@@ -1,33 +1,30 @@
-# Keeps this repository a copy of jxmath/jxmath.shop, so the github.io address serves the same site.
-name: mirror jxmath.shop
+# Copies this site to jxmath/jxmath.github.io the moment something is pushed here.
+# Needs a repository secret named MIRROR_TOKEN: a fine-grained token with "contents: read and write" on jxmath.github.io only.
+# Until it exists this does nothing, and the scheduled mirror in jxmath.github.io still catches up every so often.
+name: mirror to github.io
 on:
-  schedule:
-    - cron: "*/15 * * * *"
+  push:
+    branches: [main]
   workflow_dispatch:
-permissions:
-  contents: write
-  pages: write
-  actions: write
 concurrency: mirror
 jobs:
   mirror:
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ github.token }}
+      MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - name: copy the site
+      - name: copy the site over
+        if: env.MIRROR_TOKEN != ''
         run: |
-          git clone --quiet --depth 1 https://github.com/jxmath/jxmath.shop /tmp/source
-          # CNAME stays behind: it would point this address at the other domain
-          rsync -a --delete --exclude .git --exclude .github --exclude CNAME --exclude .nojekyll /tmp/source/ ./
-      - name: publish if anything changed
-        run: |
+          git clone --quiet --depth 1 "https://x-access-token:${MIRROR_TOKEN}@github.com/jxmath/jxmath.github.io" /tmp/target
+          # CNAME and the target's own workflow stay behind
+          rsync -a --delete --exclude .git --exclude .github --exclude CNAME --exclude .nojekyll ./ /tmp/target/
+          cd /tmp/target
           git add -A
           git diff --cached --quiet && exit 0
           git -c user.name="jaxsonbunch" -c user.email="213320852+jaxsonbunch@users.noreply.github.com" commit --quiet -m mirror
           git push --quiet
-          # pushes made by a workflow don't rebuild Pages on their own
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
-      - name: stop GitHub switching the schedule off after 60 quiet days
-        run: gh workflow enable mirror.yml --repo "$GITHUB_REPOSITORY"
+      - name: no token yet
+        if: env.MIRROR_TOKEN == ''
+        run: echo "add the MIRROR_TOKEN secret to sync on every push"

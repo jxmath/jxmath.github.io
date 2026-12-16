@@ -352,6 +352,33 @@ body.shell {
     transition: background var(--motion-control) var(--motion-ease);
 }
 
+.split-end {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--soft);
+    translate: -50% -50%;
+    transition: transform var(--motion-control) var(--motion-ease), color var(--motion-control) var(--motion-ease);
+}
+
+.split-end:hover {
+    transform: scale(1.2);
+    color: var(--text);
+}
+
+.split-end .icon {
+    width: 13px;
+    height: 13px;
+}
+
 .split-divider[hidden] {
     display: none;
 }
@@ -366,16 +393,6 @@ body.shell {
     pointer-events: none;
 }
 
-.tab.in-split .tab-title::before {
-    content: "";
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-right: 6px;
-    vertical-align: middle;
-    background: var(--accent);
-    border-radius: 50%;
-}
 
 .pane iframe {
     display: block;
@@ -574,30 +591,107 @@ html[data-noise="on"] .pane.game::after {
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 13vh 16px 16px;
-    background: rgba(0, 0, 0, 0.45);
+    padding: 11vh 16px 16px;
+    background: rgba(4, 5, 12, 0.55);
     animation: fade var(--motion-control) var(--motion-ease);
 }
 
 .palette-card {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 10px;
-    width: min(620px, 100%);
-    max-height: 70vh;
-    padding: 12px;
+    width: min(660px, 100%);
+    max-height: min(560px, 78vh);
+    padding: 14px;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--r-l, 18px);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    border-radius: 20px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
     animation: rise var(--motion-control) var(--ease);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.palette-input {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    height: 52px;
+    padding: 0 18px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    transition: border-color var(--motion-control) var(--motion-ease);
+}
+
+.palette-input:focus-within {
+    border-color: var(--accent);
+}
+
+.palette-input .icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--soft);
+}
+
+.palette-input input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    outline: 0;
+    color: var(--text);
+    font-size: 1.05rem;
+}
+
+.palette-chips {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.palette-chip {
+    flex: none;
+    padding: 5px 12px;
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    transition: transform var(--motion-control) var(--motion-ease), color var(--motion-control) var(--motion-ease), border-color var(--motion-control) var(--motion-ease);
+}
+
+.palette-chip:hover {
+    transform: scale(1.06);
+    color: var(--text);
+}
+
+.palette-chip[aria-pressed="true"] {
+    color: var(--accent);
+    border-color: var(--accent);
 }
 
 .palette-list {
-    display: grid;
-    align-content: start;
-    gap: 2px;
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.palette-group {
+    margin: 10px 8px 4px;
+    color: var(--muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.palette-group:first-child {
+    margin-top: 2px;
 }
 
 .palette-row {
@@ -605,17 +699,33 @@ html[data-noise="on"] .pane.game::after {
     align-items: center;
     gap: 12px;
     width: 100%;
-    padding: 9px 12px;
+    padding: 7px 10px;
     background: none;
     border: 0;
-    border-radius: 10px;
+    border-radius: 12px;
     color: var(--text);
     font-size: 0.95rem;
     text-align: left;
 }
 
-.palette-row .icon {
+.palette-lead {
+    display: grid;
     flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    overflow: hidden;
+    background: var(--surface-3);
+    border-radius: 9px;
+}
+
+.palette-lead img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.palette-lead .icon {
     width: 18px;
     height: 18px;
     color: var(--soft);
@@ -629,24 +739,53 @@ html[data-noise="on"] .pane.game::after {
     white-space: nowrap;
 }
 
+.palette-label mark {
+    background: none;
+    color: var(--accent);
+    font-weight: 700;
+}
+
 .palette-hint {
     flex: none;
     color: var(--muted);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
 }
 
 .palette-row[aria-selected="true"] {
     background: color-mix(in srgb, var(--text) 13%, var(--surface));
 }
 
-.palette-row[aria-selected="true"] .icon {
+.palette-row[aria-selected="true"] .palette-lead .icon {
     color: var(--accent);
 }
 
-.palette-empty,
-.palette-foot {
+.palette-empty {
     margin: 0;
-    padding: 6px 12px;
+    padding: 28px 12px;
     color: var(--muted);
-    font-size: 0.8rem;
+    text-align: center;
+}
+
+.palette-foot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 2px 6px 0;
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+.palette-foot kbd {
+    padding: 1px 6px;
+    margin-left: 6px;
+    background: var(--surface-3);
+    border-radius: 5px;
+    color: var(--soft);
+    font: inherit;
+}
+
+.palette-foot kbd:first-child {
+    margin-left: 0;
 }

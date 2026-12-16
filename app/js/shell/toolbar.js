@@ -34,6 +34,12 @@ export function createToolbar(tabs, actions) {
     reload.addEventListener("click", actions.reloadOrStop);
     $("home").addEventListener("click", () => actions.goTo("home"));
     $("fullscreen").addEventListener("click", actions.fullscreen);
+    // while two tabs share the window there's a button right in the toolbar to end that
+    $("unsplit").addEventListener("click", () => tabs.unsplit());
+    const showUnsplit = () => { $("unsplit").hidden = !tabs.splitting; };
+    tabs.on("activate", showUnsplit);
+    tabs.on("change", showUnsplit);
+    tabs.on("close", showUnsplit);
 
     attachSuggestions({
         input: address,
