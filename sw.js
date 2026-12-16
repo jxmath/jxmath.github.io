@@ -1,7 +1,7 @@
 // Routes proxied requests to the page-side Scramjet controller, and caches static files so repeat visits start fast.
 importScripts("/controller/controller.sw.js");
 
-const ASSETS = "jx-assets-v2";
+const ASSETS = "jx-assets-v3";
 const COVERS = "jx-covers-v1";
 const KEEP = [ASSETS, COVERS, "jx-proxy-v1", "jx-lists-v1"]; // the last two belong to the proxy (see app/js/lib)
 const ENGINE = /^\/(scramjet|controller|epoxy)\//; // big, rarely changing: served from cache, refreshed behind the scenes
@@ -113,7 +113,8 @@ async function staleWhileRevalidate(event) {
 // The network wins when it answers in time, so a deploy shows up straight away; a slow or dead network falls back to the cache.
 async function networkFirst(event) {
     const cache = await caches.open(ASSETS);
-    const fresh = fetch(event.request).then((response) => { remember(cache, event.request, response); return response; });
+    // "no-cache" makes the browser ask the server whether its copy is current, so a page and its css and scripts always come from the same deploy
+    const fresh = fetch(event.request.url, { cache: "no-cache", credentials: "same-origin" }).then((response) => { remember(cache, event.request, response); return response; });
     event.waitUntil(fresh.catch(() => {}));
     try {
         return await Promise.race([fresh, new Promise((_, reject) => setTimeout(reject, NETWORK_WAIT_MS))]);

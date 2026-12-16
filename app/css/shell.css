@@ -417,7 +417,7 @@ html[data-noise="on"] .pane.game::after {
     z-index: 120;
     min-width: 240px;
     max-width: calc(100vw - 16px);
-    max-height: min(440px, calc(100dvh - 90px));
+    max-height: calc(100dvh - 16px);
     padding: 6px;
     overflow-y: auto;
     background: var(--surface);

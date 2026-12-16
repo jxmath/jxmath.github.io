@@ -3,21 +3,11 @@
 import { SEARCH_ENGINES, settings } from "./settings.js";
 import { icon } from "./icons.js";
 
-const HOSTS = {
-    duckduckgo: "duckduckgo.com",
-    google: "google.com",
-    bing: "bing.com",
-    brave: "search.brave.com",
-    ecosia: "ecosia.org",
-};
-
-/** The engine's own icon, or its first letter when the icon service can't be reached. */
+/** The engine's logo (kept with the site, so it shows even when outside icon services are blocked). */
 export function engineLogo(id) {
     const wrap = Object.assign(document.createElement("span"), { className: "engine-logo" });
-    const letter = () => { wrap.replaceChildren(Object.assign(document.createElement("b"), { textContent: SEARCH_ENGINES[id].name[0] })); };
-    const image = Object.assign(new Image(), { alt: "", draggable: false, src: `https://www.google.com/s2/favicons?domain=${HOSTS[id]}&sz=64` });
-    image.addEventListener("error", letter);
-    image.addEventListener("load", () => { if (image.naturalWidth < 2) letter(); });
+    const image = Object.assign(new Image(), { alt: "", draggable: false, src: new URL(`../../images/engines/${id}.png`, import.meta.url).href });
+    image.addEventListener("error", () => wrap.replaceChildren(Object.assign(document.createElement("b"), { textContent: SEARCH_ENGINES[id].name[0] })));
     wrap.append(image);
     return wrap;
 }

@@ -8,7 +8,6 @@ export const SEARCH_ENGINES = {
     google: { name: "Google", url: "https://www.google.com/search?q=" },
     bing: { name: "Bing", url: "https://www.bing.com/search?q=" },
     brave: { name: "Brave", url: "https://search.brave.com/search?q=" },
-    ecosia: { name: "Ecosia", url: "https://www.ecosia.org/search?q=" },
 };
 
 export const DEFAULTS = {

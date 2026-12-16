@@ -47,14 +47,17 @@ export function showMenu(items, { point, anchor, align = "left", closable = fals
     }
 
     document.body.append(element);
-    const { offsetWidth: width, offsetHeight: height } = element; // layout size, unaffected by the opening animation
     let x = point?.x ?? 0;
     let y = point?.y ?? 0;
+    const width = element.offsetWidth;
     if (anchor) {
         const rect = anchor.getBoundingClientRect();
         x = align === "right" ? rect.right - width : rect.left;
         y = rect.bottom + 6;
+        // opens right under its button and runs down to the bottom of the page, scrolling if there's more than fits
+        element.style.maxHeight = `${Math.max(120, innerHeight - y - 8)}px`;
     }
+    const height = element.offsetHeight; // layout size, unaffected by the opening animation
     element.style.left = `${Math.max(8, Math.min(x, innerWidth - width - 8))}px`;
     element.style.top = `${Math.max(8, Math.min(y, innerHeight - height - 8))}px`;
 

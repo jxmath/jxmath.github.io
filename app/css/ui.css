@@ -625,24 +625,31 @@ body:not(.shell) > main {
     flex: none;
     width: 28px;
     height: 28px;
-    overflow: hidden;
-    background: var(--surface-3);
-    border-radius: 50%;
 }
 
 .engine-logo img {
-    width: 20px;
-    height: 20px;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
 .engine-logo b {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background: var(--surface-3);
+    border-radius: 50%;
     color: var(--accent);
     font-size: 0.85rem;
 }
 
-.engine-button:hover .engine-logo,
-.engine-button[aria-expanded="true"] .engine-logo {
-    background: color-mix(in srgb, var(--text) 18%, var(--surface-3));
+.engine-button {
+    transition: transform var(--motion-control) var(--motion-ease);
+}
+
+.engine-button:hover {
+    transform: scale(1.12);
 }
 
 .engine-menu {
@@ -705,9 +712,13 @@ body:not(.shell) > main {
     border-color: var(--accent);
 }
 
+.engine-picker.named .engine-button:hover {
+    transform: none;
+}
+
 .engine-picker.named .engine-logo {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
 }
 
 .engine-picker.named .engine-name {

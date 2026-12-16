@@ -396,7 +396,7 @@ with sync_playwright() as p2:
     page2.goto(f"{SITE}/app/index.html"); page2.wait_for_function("navigator.serviceWorker.controller !== null || true"); page2.wait_for_timeout(4000)
     page2.reload(); page2.wait_for_timeout(2500)
     cached = page2.evaluate("async () => { const keys = await caches.keys(); const out = {}; for (const k of keys) out[k] = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname); return out; }")
-    assets = cached.get("jx-assets-v2", [])
+    assets = cached.get("jx-assets-v3", [])
     check("service worker caches app files", any(path.endswith("/css/ui.css") for path in assets), str(assets)[:200])
     check("service worker caches the proxy engine", any(path.startswith("/scramjet/") for path in assets) or any(path.startswith("/controller/") for path in assets), str(assets)[:200])
     page2.evaluate("() => { new Image().src = 'https://cdn.jsdelivr.net/gh/x/covers@main/1.png'; }"); page2.wait_for_timeout(1500)
