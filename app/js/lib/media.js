@@ -11,6 +11,21 @@ const plain = (html) => (html ? new DOMParser().parseFromString(html, "text/html
 
 // ---------- anime: Kitsu + Anikoto ----------
 
+// What the details window offers: the trailer, and where the show can be watched for free and legally
+// (ad supported services and the official channels that put whole episodes on YouTube).
+function watching(title, trailer = "") {
+    const q = encodeURIComponent(title);
+    return {
+        embed: trailer ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer)}` : "",
+        embedLabel: "trailer",
+        links: [
+            { label: "free on youtube", url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} full episode`)}` },
+            { label: "free on tubi", url: `https://tubitv.com/search/${q}` },
+            { label: "crunchyroll", url: `https://www.crunchyroll.com/search?q=${q}` },
+        ],
+    };
+}
+
 function kitsuCard(resource) {
     const a = resource.attributes || {};
     const titles = a.titles || {};
@@ -27,10 +42,7 @@ function kitsuCard(resource) {
         art: poster,
         summary: plain(a.synopsis || a.description || ""),
         meta: [eps && `${eps} episodes`, a.subtype, score && `${score}%`].filter(Boolean).join(" · "),
-        links: [
-            { label: "on kitsu", url: `https://kitsu.io/anime/${resource.id}` },
-            { label: "where to watch", url: `https://www.justwatch.com/us/search?q=${encodeURIComponent(title)}` },
-        ],
+        ...watching(title, a.youtubeVideoId),
     };
 }
 
@@ -48,9 +60,7 @@ function anikotoCard(record) {
         art: poster,
         summary: "",
         meta: [eps && Number.isFinite(eps) && eps > 0 && `${eps} episodes`, score != null && Number.isFinite(score) && `${score}`].filter(Boolean).join(" · "),
-        links: [
-            { label: "where to watch", url: `https://www.justwatch.com/us/search?q=${encodeURIComponent(title)}` },
-        ],
+        ...watching(title),
     };
 }
 
@@ -67,10 +77,7 @@ function jikanCard(item) {
         art: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
         summary: plain(item.synopsis || ""),
         meta: [item.episodes && `${item.episodes} episodes`, item.type, item.score && `${Math.round(item.score * 10)}%`].filter(Boolean).join(" · "),
-        links: [
-            item.url && { label: "on myanimelist", url: item.url },
-            { label: "where to watch", url: `https://www.justwatch.com/us/search?q=${encodeURIComponent(title)}` },
-        ].filter(Boolean),
+        ...watching(title, item.trailer?.youtube_id),
     };
 }
 
@@ -79,7 +86,7 @@ const ANILIST_QUERY = `query ($search: String, $sort: [MediaSort]) {
     media(type: ANIME, isAdult: false, search: $search, sort: $sort) {
       id seasonYear episodes averageScore format description(asHtml: false)
       title { english romaji } coverImage { large }
-      siteUrl
+      trailer { id site }
     }
   }
 }`;
@@ -94,10 +101,7 @@ function anilistCard(item) {
         art: item.coverImage?.large ?? "",
         summary: plain(item.description || ""),
         meta: [item.episodes && `${item.episodes} episodes`, item.format, item.averageScore && `${item.averageScore}%`].filter(Boolean).join(" · "),
-        links: [
-            item.siteUrl && { label: "on anilist", url: item.siteUrl },
-            { label: "where to watch", url: `https://www.justwatch.com/us/search?q=${encodeURIComponent(title)}` },
-        ].filter(Boolean),
+        ...watching(title, item.trailer?.site === "youtube" ? item.trailer.id : ""),
     };
 }
 
@@ -113,7 +117,7 @@ async function anilist(query) {
     return (await response.json()).data.Page.media.map(anilistCard);
 }
 
-const KITSU_FIELDS = "fields[anime]=canonicalTitle,titles,synopsis,description,posterImage,startDate,episodeCount,averageRating,subtype";
+const KITSU_FIELDS = "fields[anime]=youtubeVideoId,canonicalTitle,titles,synopsis,description,posterImage,startDate,episodeCount,averageRating,subtype";
 
 /** Finds anime. Every source is asked at once and the first one with results wins. */
 export async function anime(query = "") {
