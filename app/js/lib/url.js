@@ -12,7 +12,7 @@ export const ROUTES = {
     notfound: { label: "not found", page: "pages/notfound.html" },
 };
 
-const ALIASES = { new: "home", newtab: "home", blank: "home", watch: "home", anime: "home" }; // the anime page is gone; old tabs land on home
+const ALIASES = { new: "home", newtab: "home", blank: "home" };
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 const LOCAL_HOST = /^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\])(:\d+)?([/?#]|$)/i;
 const DOMAIN = /^[^\s/?#@]+\.(\p{L}{2,}|xn--[a-z0-9-]+)\.?(:\d+)?([/?#]|$)/iu;

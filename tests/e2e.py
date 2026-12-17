@@ -73,7 +73,8 @@ with sync_playwright() as p:
     page.screenshot(path="/tmp/t_home.png")
 
     page.fill("#address", "jxmath://watch"); page.press("#address", "Enter"); page.wait_for_timeout(900)
-    check("an old watch address lands on home", page.input_value("#address") == "jxmath://home", page.input_value("#address"))
+    check("the removed watch address is a 404", page.locator(".tab.active .tab-title").inner_text() != "home" and page.input_value("#address") == "jxmath://watch", page.input_value("#address"))
+    page.fill("#address", "jxmath://home"); page.press("#address", "Enter"); page.wait_for_timeout(900)
     home = page.frame_locator(".pane.active iframe")
 
     # search light layers on every bar

@@ -366,11 +366,11 @@ body.shell {
     border-radius: 50%;
     color: var(--soft);
     translate: -50% -50%;
-    transition: transform var(--motion-control) var(--motion-ease), color var(--motion-control) var(--motion-ease);
+    transition: background var(--motion-control) var(--motion-ease), color var(--motion-control) var(--motion-ease);
 }
 
 .split-end:hover {
-    transform: scale(1.2);
+    background: var(--surface-3);
     color: var(--text);
 }
 
@@ -662,11 +662,11 @@ html[data-noise="on"] .pane.game::after {
     border-radius: 999px;
     color: var(--muted);
     font-size: 0.8rem;
-    transition: transform var(--motion-control) var(--motion-ease), color var(--motion-control) var(--motion-ease), border-color var(--motion-control) var(--motion-ease);
+    transition: background var(--motion-control) var(--motion-ease), color var(--motion-control) var(--motion-ease), border-color var(--motion-control) var(--motion-ease);
 }
 
 .palette-chip:hover {
-    transform: scale(1.06);
+    background: color-mix(in srgb, var(--text) 10%, transparent);
     color: var(--text);
 }
 
