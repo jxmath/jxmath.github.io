@@ -6,7 +6,7 @@
     const custom = String(saved.theme).startsWith("custom:") && (saved.customThemes || []).find((theme) => theme.id === saved.theme.slice(7));
     const edited = custom || saved.themeEdits?.[saved.theme];
     if (custom) root.dataset.theme = "custom";
-    else root.dataset.theme = ["midnight", "nebula", "eclipse", "starlight", "aurora", "sunset", "ocean", "rose", "forest", "crimson", "mono", "amber"].includes(saved.theme) ? saved.theme : "midnight";
+    else root.dataset.theme = ["midnight", "nebula", "eclipse", "starlight", "aurora", "sunset", "ocean", "rose", "forest", "crimson", "mono", "amber"].includes(saved.theme) ? saved.theme : "starlight";
     if (edited) {
         for (const [name, value] of Object.entries(edited.tokens)) {
             if (name === "scheme") root.style.colorScheme = value;

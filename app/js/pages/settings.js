@@ -94,7 +94,7 @@ function appearance() {
         const active = settings.get("theme") === id;
         if (custom) settings.set("customThemes", settings.get("customThemes").filter((theme) => theme.id !== custom.id));
         else settings.set("hiddenThemes", [...settings.get("hiddenThemes"), id]);
-        if (active) settings.set("theme", themes()[0].id);
+        if (active) settings.set("theme", (themes().find((theme) => theme.id === DEFAULTS.theme) ?? themes()[0]).id);
     }
 
     function saveEdit(id, { name, tokens }) {
@@ -420,9 +420,8 @@ function creditsSection() {
         { label: "oneko", note: "cat sprite", href: "https://github.com/adryd325/oneko.js" },
         { label: "hagezi", note: "ad and adult-site blocklists", href: "https://github.com/hagezi/dns-blocklists" },
         { label: "widgetbot", note: "chat embed", href: "https://widgetbot.io/" },
-        { label: "internet archive", note: "movies", href: "https://archive.org/" },
-        { label: "tvmaze", note: "show info", href: "https://www.tvmaze.com/" },
-        { label: "anilist", note: "anime info", href: "https://anilist.co/" },
+        { label: "kitsu", note: "anime info", href: "https://kitsu.io/" },
+        { label: "anikoto", note: "anime recent", href: "https://anikotoapi.site/" },
         { label: "soundcloud", note: "music", href: "https://soundcloud.com/" },
         { label: "audius", note: "music backup", href: "https://audius.co/" },
         { label: "lrclib", note: "lyrics", href: "https://lrclib.net/" },

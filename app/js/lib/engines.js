@@ -23,7 +23,7 @@ export function createEnginePicker({ named = false } = {}) {
     menu.setAttribute("aria-label", "search engine");
     root.append(button, menu);
 
-    const choose = (id) => { settings.set("searchEngine", id); close(); button.focus(); };
+    const choose = (id) => { settings.set("searchEngine", id); close(); button.focus({ preventScroll: true }); };
     function paint() {
         const current = settings.get("searchEngine");
         const label = SEARCH_ENGINES[current].name;
@@ -47,7 +47,7 @@ export function createEnginePicker({ named = false } = {}) {
         menu.hidden = false;
         button.setAttribute("aria-expanded", "true");
         document.addEventListener("pointerdown", outside, true);
-        menu.querySelector('[aria-selected="true"]')?.focus();
+        menu.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
     }
     function close() {
         menu.hidden = true;
@@ -62,7 +62,7 @@ export function createEnginePicker({ named = false } = {}) {
             event.preventDefault();
             const all = [...menu.querySelectorAll("button")];
             const next = all.indexOf(document.activeElement) + (event.key === "ArrowDown" ? 1 : -1);
-            all[(next + all.length) % all.length].focus();
+            all[(next + all.length) % all.length].focus({ preventScroll: true });
         }
     });
     settings.watch(paint);

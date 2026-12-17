@@ -10,7 +10,7 @@ luh calm proxy site i made for school
 ## features
 - thousands of games across multiple sources
 - peak ahh proxy with tabs, history and devtools
-- watch: old movies, show and anime info, trailers and links to where they stream
+- anime: anime info, trailers and links to where it streams
 - music from SoundCloud (Audius as a backup) that keeps playing while you browse, with synced lyrics, playlists and a queue
 - extension store with thousands of userscripts from Greasy Fork, plus built in ones and your own
 - built-in ad and tracker blocking

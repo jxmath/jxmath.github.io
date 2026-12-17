@@ -7,7 +7,6 @@ bootPage();
 
 const MESSAGES = [
     "ight mane",
-    "made with love by taz >3",
     "yes king",
     "skrrrtt",
     "welcome back",
@@ -37,6 +36,12 @@ search.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && search.value.trim()) go(search.value);
 });
 attachSuggestions({ input: search, bar: search.closest(".search-bar"), onPick: (text) => go(text) });
+// the bar is a div now, so a click on its padding focuses the input but never opens the engine list
+search.closest(".search-bar").addEventListener("pointerdown", (event) => {
+    if (event.target.closest(".engine-picker") || event.target === search) return;
+    event.preventDefault();
+    search.focus({ preventScroll: true });
+});
 search.focus({ preventScroll: true });
 
 for (const button of document.querySelectorAll(".dock button")) {

@@ -242,6 +242,8 @@ export class Tab {
         }
 
         win.addEventListener("keydown", (event) => this.manager.keydown(event), true);
+        // in a split screen, using a page makes its side the active one (the window blur event only fires for the first switch)
+        for (const type of ["pointerdown", "focusin"]) win.addEventListener(type, () => this.manager.paneUsed(this), true);
         win.addEventListener("beforeunload", () => this.leaving(win));
         if (this.zoom !== 1) win.document.documentElement.style.zoom = this.zoom;
 

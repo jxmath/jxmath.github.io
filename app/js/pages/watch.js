@@ -1,13 +1,13 @@
 import { bootPage, go } from "./boot.js";
-import { anime, movies, shows } from "../lib/media.js";
+import { anime } from "../lib/media.js";
 import { proxiedImage } from "../lib/net.js";
 import { read, write } from "../lib/store.js";
 import { openModal } from "../lib/ui.js";
 
 bootPage({ stars: false });
 
-const KINDS = ["movies", "shows", "anime", "my list"];
-const LOADERS = { movies, shows, anime };
+const KINDS = ["anime", "my list"];
+const LOADERS = { anime };
 
 const kinds = document.getElementById("kinds");
 const search = document.getElementById("search");
@@ -15,7 +15,7 @@ const results = document.getElementById("results");
 const status = document.getElementById("status");
 const more = document.getElementById("more");
 
-let kind = KINDS.includes(read("watchTab", "")) ? read("watchTab", "") : "movies";
+let kind = KINDS.includes(read("watchTab", "")) ? read("watchTab", "") : "anime";
 let page = 1;
 let token = 0;
 let timer = 0;
@@ -93,7 +93,6 @@ async function load({ append = false } = {}) {
         if (mine !== token) return;
         results.append(...items.map(poster));
         say(results.children.length ? "" : "nothing matches that");
-        more.hidden = !(kind === "movies" && items.length === 40);
     } catch (error) {
         if (mine !== token) return;
         console.warn(`${kind}: ${error.message}`);

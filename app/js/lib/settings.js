@@ -11,7 +11,7 @@ export const SEARCH_ENGINES = {
 };
 
 export const DEFAULTS = {
-    theme: "midnight",
+    theme: "starlight",
     customThemes: [],
     themeEdits: {},
     hiddenThemes: [],

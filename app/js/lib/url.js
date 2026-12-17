@@ -3,7 +3,7 @@ import { searchUrl } from "./settings.js";
 export const ROUTES = {
     home: { label: "jaxsons math", page: "pages/home.html" },
     games: { label: "games", page: "pages/games.html" },
-    watch: { label: "watch", page: "pages/watch.html" },
+    watch: { label: "anime", page: "pages/watch.html" },
     music: { label: "music", page: "pages/music.html" },
     chat: { label: "chat", page: "pages/chat.html" },
     extensions: { label: "extensions", page: "pages/extensions.html" },

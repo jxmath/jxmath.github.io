@@ -8,6 +8,7 @@ import { toast } from "../lib/ui.js";
 
 const MAX_CLOSED = 15;
 const DRAG_THRESHOLD = 5;
+const MIN_SPLIT = 640; // narrower than this and the two sides would be unusable
 const SESSION_KEY = "session";
 const GLOBE = asset("images/globe.svg");
 
@@ -34,6 +35,7 @@ export class Tabs extends EventTarget {
             if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
             event.preventDefault();
             this.setRatio(this.ratio + (event.key === "ArrowLeft" ? -0.03 : 0.03));
+            this.saveSession();
         });
         this.divider.addEventListener("dblclick", () => this.setRatio(0.5));
         const end = Object.assign(document.createElement("button"), { type: "button", className: "split-end", innerHTML: icon("close") });
@@ -49,6 +51,9 @@ export class Tabs extends EventTarget {
             const side = this.group?.find((tab) => tab.iframe === document.activeElement);
             if (side && side !== this.active) this.activate(side);
         }, 0));
+        // a window made too narrow shows just the active side, and the split comes back when it's wide again
+        new ResizeObserver(() => { if (this.group) { this.layout(); this.emit("change", this.active); } }).observe(viewport);
+        window.addEventListener("pagehide", () => this.saveSession());
         newTabButton.addEventListener("click", () => this.create(routeUrl("home")));
         strip.addEventListener("dblclick", (event) => { if (event.target === strip) this.create(routeUrl("home")); });
     }
@@ -124,7 +129,12 @@ export class Tabs extends EventTarget {
 
     // ---------- split screen ----------
 
-    get splitting() { return Boolean(this.group?.includes(this.active)); }
+    get splitting() { return Boolean(this.group?.includes(this.active)) && this.viewport.clientWidth >= MIN_SPLIT; }
+
+    /** A page in the split was clicked or focused: that side becomes the active tab. */
+    paneUsed(tab) {
+        if (this.group?.includes(tab) && tab !== this.active && this.splitting) this.activate(tab);
+    }
 
     /** Shows which panes are visible: the active tab, plus its partner while a split is on. */
     layout() {
@@ -147,7 +157,7 @@ export class Tabs extends EventTarget {
 
     /** Puts `other` (or a new tab) beside the current one. */
     split(other) {
-        if (this.viewport.clientWidth < 640) return toast("the window is too narrow for split screen");
+        if (this.viewport.clientWidth < MIN_SPLIT) return toast("the window is too narrow for split screen");
         const first = this.active;
         if (!first || other === first) return;
         other ??= this.create(routeUrl("home"), { activate: false, after: first });
@@ -161,6 +171,7 @@ export class Tabs extends EventTarget {
         this.group = null;
         this.layout();
         this.emit("change", this.active);
+        this.saveSession();
         this.active?.focusPage();
     }
 
@@ -178,6 +189,7 @@ export class Tabs extends EventTarget {
         const move = (e) => this.setRatio((e.clientX - box.left) / box.width);
         const stop = () => {
             this.viewport.classList.remove("splitting");
+            this.saveSession();
             window.removeEventListener("pointermove", move);
             window.removeEventListener("pointerup", stop);
             window.removeEventListener("pointercancel", stop);
@@ -321,7 +333,14 @@ export class Tabs extends EventTarget {
         // with history off, nothing about where you've been is written down, open tabs included
         if (!settings.get("saveHistory")) return remove(SESSION_KEY);
         if (!settings.get("restoreTabs")) return;
-        write(SESSION_KEY, { tabs: this.list.map((tab) => tab.snapshot()).filter(Boolean), active: this.list.indexOf(this.active) });
+        const saved = this.list.map((tab) => ({ tab, snapshot: tab.snapshot() })).filter((item) => item.snapshot);
+        const at = (tab) => saved.findIndex((item) => item.tab === tab);
+        const split = this.group?.map(at);
+        write(SESSION_KEY, {
+            tabs: saved.map((item) => item.snapshot),
+            active: at(this.active),
+            split: split?.length === 2 && split.every((index) => index >= 0) ? { tabs: split, ratio: this.ratio } : undefined,
+        });
     }
 
     restoreSession() {
@@ -330,6 +349,8 @@ export class Tabs extends EventTarget {
         this.restoring = true;
         const restored = saved.tabs.map((item) => this.create(item.url, { ...item, activate: false, after: null }));
         this.restoring = false;
+        const [left, right] = (saved.split?.tabs ?? []).map((index) => restored[index]);
+        if (left && right) { this.group = [left, right]; this.ratio = Math.min(0.8, Math.max(0.2, Number(saved.split.ratio) || 0.5)); }
         this.activate(restored[saved.active] ?? restored[0]);
         return true;
     }
