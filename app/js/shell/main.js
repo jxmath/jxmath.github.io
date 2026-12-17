@@ -77,7 +77,7 @@ window.jx = {
 
 window.addEventListener("error", (event) => console.error(event.message));
 
-const PREFETCH_PAGES = ["games", "watch", "music", "settings", "history", "chat"];
+const PREFETCH_PAGES = ["games", "anime", "music", "settings", "history", "chat"];
 const CATALOG_DELAY_MS = 8000;
 const CATALOG_RETRY_MS = 5000;
 

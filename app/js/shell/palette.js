@@ -8,7 +8,7 @@ import { settings, SEARCH_ENGINES } from "../lib/settings.js";
 import { ROUTES, resolveInput, routeUrl } from "../lib/url.js";
 import { icon } from "../lib/icons.js";
 
-const PAGE_ICONS = { home: "home", games: "gamepad", watch: "m-tv", music: "m-note", chat: "chat", extensions: "puzzle", history: "history", settings: "gear" };
+const PAGE_ICONS = { home: "home", games: "gamepad", anime: "m-tv", music: "m-note", chat: "chat", extensions: "puzzle", history: "history", settings: "gear" };
 
 // [label, section, words people might type instead]
 const SETTINGS = [
@@ -213,7 +213,7 @@ export function createPalette(tabs, actions) {
         }
         for (const [route, info] of Object.entries(ROUTES)) {
             if (!info.page || route === "notfound") continue;
-            items.push({ id: `page:${route}`, kind: "page", icon: PAGE_ICONS[route] ?? "window", label: info.label ?? route, keywords: route === "watch" ? "watch movies shows" : "", hint: "open", run: () => tabs.create(routeUrl(route)) });
+            items.push({ id: `page:${route}`, kind: "page", icon: PAGE_ICONS[route] ?? "window", label: info.label ?? route, keywords: route === "anime" ? "watch shows" : "", hint: "open", run: () => tabs.create(routeUrl(route)) });
         }
         for (const [label, section, keywords] of SETTINGS) {
             items.push({ id: `setting:${label}`, kind: "setting", icon: "gear", label, keywords, sub: `settings ${section}`, hint: section, run: () => tabs.create(`${routeUrl("settings")}#${encodeURIComponent(section)}`) });

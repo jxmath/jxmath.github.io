@@ -1,4 +1,5 @@
 import { getJson } from "./net.js";
+import { read, write } from "./store.js";
 import * as soundcloud from "./soundcloud.js";
 
 // Anime from Kitsu + Anikoto. Music from SoundCloud / Audius. No keys.
@@ -53,33 +54,106 @@ function anikotoCard(record) {
     };
 }
 
+// Jikan (MyAnimeList) and AniList cover for Kitsu: whichever answers first is used, so one site being down or blocked doesn't empty the page
+const JIKAN = "https://api.jikan.moe/v4";
+
+function jikanCard(item) {
+    const title = item.title_english || item.title || "untitled";
+    return {
+        key: `anime:mal:${item.mal_id}`,
+        kind: "anime",
+        title,
+        year: item.year ? String(item.year) : (item.aired?.from ?? "").slice(0, 4),
+        art: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || "",
+        summary: plain(item.synopsis || ""),
+        meta: [item.episodes && `${item.episodes} episodes`, item.type, item.score && `${Math.round(item.score * 10)}%`].filter(Boolean).join(" · "),
+        links: [
+            item.url && { label: "on myanimelist", url: item.url },
+            { label: "where to watch", url: `https://www.justwatch.com/us/search?q=${encodeURIComponent(title)}` },
+        ].filter(Boolean),
+    };
+}
+
+const ANILIST_QUERY = `query ($search: String, $sort: [MediaSort]) {
+  Page(perPage: 40) {
+    media(type: ANIME, isAdult: false, search: $search, sort: $sort) {
+      id seasonYear episodes averageScore format description(asHtml: false)
+      title { english romaji } coverImage { large }
+      siteUrl
+    }
+  }
+}`;
+
+function anilistCard(item) {
+    const title = item.title.english || item.title.romaji || "untitled";
+    return {
+        key: `anime:anilist:${item.id}`,
+        kind: "anime",
+        title,
+        year: item.seasonYear ? String(item.seasonYear) : "",
+        art: item.coverImage?.large ?? "",
+        summary: plain(item.description || ""),
+        meta: [item.episodes && `${item.episodes} episodes`, item.format, item.averageScore && `${item.averageScore}%`].filter(Boolean).join(" · "),
+        links: [
+            item.siteUrl && { label: "on anilist", url: item.siteUrl },
+            { label: "where to watch", url: `https://www.justwatch.com/us/search?q=${encodeURIComponent(title)}` },
+        ].filter(Boolean),
+    };
+}
+
+async function anilist(query) {
+    const variables = query ? { search: query, sort: ["SEARCH_MATCH"] } : { sort: ["TRENDING_DESC"] };
+    const response = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ query: ANILIST_QUERY, variables }),
+        signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) throw new Error(`anilist responded ${response.status}`);
+    return (await response.json()).data.Page.media.map(anilistCard);
+}
+
+const KITSU_FIELDS = "fields[anime]=canonicalTitle,titles,synopsis,description,posterImage,startDate,episodeCount,averageRating,subtype";
+
+/** Finds anime. Every source is asked at once and the first one with results wins. */
 export async function anime(query = "") {
-    if (query) {
-        const q = encodeURIComponent(query);
-        const data = await getJson(`${KITSU}/anime?filter[text]=${q}&page[limit]=40&fields[anime]=canonicalTitle,titles,synopsis,description,posterImage,startDate,episodeCount,averageRating,subtype`);
-        return (data.data || []).map(kitsuCard);
+    const q = encodeURIComponent(query);
+    const sources = [
+        async () => (await getJson(query ? `${KITSU}/anime?filter[text]=${q}&page[limit]=40&${KITSU_FIELDS}` : `${KITSU}/anime?sort=-user_count&page[limit]=30&${KITSU_FIELDS}`)).data.map(kitsuCard),
+        async () => (await getJson(query ? `${JIKAN}/anime?q=${q}&limit=25&sfw=true` : `${JIKAN}/top/anime?filter=bypopularity&limit=25&sfw=true`)).data.map(jikanCard),
+        () => anilist(query),
+    ];
+    const key = query ? "animeCache:search" : "animeCache:front"; // the front page and the last search are kept for when nothing answers
+    let items;
+    try {
+        // a source that hasn't answered in 12 seconds is given up on, so the page never loads forever
+        const limited = (source) => Promise.race([source(), new Promise((_, reject) => setTimeout(() => reject(new Error("took too long")), 12_000))]);
+        items = await Promise.any(sources.map(async (source) => {
+            const found = await limited(source);
+            if (!found.length && !query) throw new Error("no results");
+            return found;
+        }));
+    } catch (error) {
+        // every source failed: show what this search found last time, if anything
+        const old = read(key, null);
+        if (old?.items?.length && (!query || old.query === query)) return old.items;
+        throw new Error(`no anime source answered (${[...(error.errors ?? [])].map((reason) => reason.message).join("; ")})`);
     }
-    const [kitsuData, anikotoData] = await Promise.all([
-        getJson(`${KITSU}/anime?sort=-user_count&page[limit]=30&fields[anime]=canonicalTitle,titles,synopsis,description,posterImage,startDate,episodeCount,averageRating,subtype`),
-        getJson(`${ANIKOTO}/recent-anime?page=1&per_page=40`).catch(() => null),
-    ]);
     const seen = new Set();
-    const out = [];
-    for (const item of (kitsuData.data || []).map(kitsuCard)) {
-        const k = item.title.toLowerCase();
-        if (seen.has(k)) continue;
-        seen.add(k);
-        out.push(item);
-    }
-    if (anikotoData?.ok && Array.isArray(anikotoData.data)) {
-        for (const item of anikotoData.data.map(anikotoCard)) {
-            const k = item.title.toLowerCase();
-            if (seen.has(k) || !item.art) continue;
-            seen.add(k);
-            out.push(item);
+    items = items.filter((item) => item.title && !seen.has(item.title.toLowerCase()) && seen.add(item.title.toLowerCase()));
+    if (!query) {
+        // newly added shows from Anikoto go on the end of the front page when it answers in time
+        const fresh = await Promise.race([getJson(`${ANIKOTO}/recent-anime?page=1&per_page=40`).catch(() => null), new Promise((resolve) => setTimeout(resolve, 3000, null))]);
+        if (fresh?.ok && Array.isArray(fresh.data)) {
+            for (const item of fresh.data.map(anikotoCard)) {
+                const name = item.title.toLowerCase();
+                if (!seen.has(name) && item.art) { seen.add(name); items.push(item); }
+            }
         }
     }
-    return out.slice(0, 60);
+    items = items.slice(0, 60);
+    write(key, { time: Date.now(), query, items: items.map((item) => ({ ...item, summary: item.summary.slice(0, 400) })) });
+    return items;
 }
 
 // ---------- music: Audius / SoundCloud ----------

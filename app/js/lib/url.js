@@ -3,7 +3,7 @@ import { searchUrl } from "./settings.js";
 export const ROUTES = {
     home: { label: "jaxsons math", page: "pages/home.html" },
     games: { label: "games", page: "pages/games.html" },
-    watch: { label: "anime", page: "pages/watch.html" },
+    anime: { label: "anime", page: "pages/anime.html" },
     music: { label: "music", page: "pages/music.html" },
     chat: { label: "chat", page: "pages/chat.html" },
     extensions: { label: "extensions", page: "pages/extensions.html" },
@@ -13,7 +13,7 @@ export const ROUTES = {
     notfound: { label: "not found", page: "pages/notfound.html" },
 };
 
-const ALIASES = { new: "home", newtab: "home", blank: "home" };
+const ALIASES = { new: "home", newtab: "home", blank: "home", watch: "anime" };
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 const LOCAL_HOST = /^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\])(:\d+)?([/?#]|$)/i;
 const DOMAIN = /^[^\s/?#@]+\.(\p{L}{2,}|xn--[a-z0-9-]+)\.?(:\d+)?([/?#]|$)/iu;

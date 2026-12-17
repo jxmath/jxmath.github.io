@@ -1,7 +1,7 @@
 import { read, write, watch } from "./store.js";
 import { applyTheme, customThemeId } from "./theme.js";
 
-export const THEMES = ["midnight", "nebula", "eclipse", "starlight", "aurora", "sunset", "ocean", "rose", "forest", "crimson", "mono", "amber"];
+export const THEMES = ["starlight", "midnight", "nebula", "eclipse", "aurora", "sunset", "ocean", "rose", "forest", "crimson", "mono", "amber"];
 
 export const SEARCH_ENGINES = {
     duckduckgo: { name: "DuckDuckGo", url: "https://duckduckgo.com/?q=" },

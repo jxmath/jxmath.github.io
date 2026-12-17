@@ -54,8 +54,8 @@ with sync_playwright() as p:
     check("home tab has no favicon image", page.locator(".tab.active .tab-icon").evaluate("e => e.hidden"))
     check("site favicon is the purple C", "favicon.svg" in page.evaluate("document.querySelector('link[rel*=icon]').href"))
     check("address shows jxmath://home", page.input_value("#address") == "jxmath://home")
-    check("home has a circle for every page", home.locator(".dock button").evaluate_all("els => els.map(e => e.dataset.route)") == ["games", "watch", "music", "chat", "extensions", "settings"])
-    check("the watch page is called anime", home.locator(".dock button[data-route=watch]").get_attribute("data-tip") == "anime")
+    check("home has a circle for every page", home.locator(".dock button").evaluate_all("els => els.map(e => e.dataset.route)") == ["games", "anime", "music", "chat", "extensions", "settings"])
+    check("the watch page is called anime", home.locator(".dock button[data-route=anime]").get_attribute("data-tip") == "anime")
     check("home has no made with love quote", "made with love" not in home.locator("body").evaluate("() => document.documentElement.outerHTML") and "taz >3" not in page.evaluate("fetch('js/pages/home.js').then(r => r.text())"))
     bar = home.locator(".home-search").bounding_box()
     page.mouse.click(bar["x"] + 6, bar["y"] + bar["height"] / 2); page.wait_for_timeout(250)
@@ -72,6 +72,11 @@ with sync_playwright() as p:
     check("home circles have a tooltip", home.locator(".dock button[data-route=chat]").evaluate("e => getComputedStyle(e, '::after').opacity") == "1")
     check("ad slots are filled", home.locator(".ad[data-state=on] iframe").count() >= 3)
     page.screenshot(path="/tmp/t_home.png")
+
+    page.fill("#address", "jxmath://watch"); page.press("#address", "Enter"); page.wait_for_timeout(900)
+    check("the old watch address opens anime", page.input_value("#address") == "jxmath://anime" and page.locator(".tab.active .tab-title").inner_text() == "anime", page.input_value("#address"))
+    page.fill("#address", "jxmath://home"); page.press("#address", "Enter"); page.wait_for_timeout(900)
+    home = page.frame_locator(".pane.active iframe")
 
     # search light layers on every bar
     check("search light on home bar", home.locator(".home-search .light").count() == 1)
@@ -260,6 +265,7 @@ with sync_playwright() as p:
     check("search engine can be changed from the dropdown", s.locator(".engine-button .engine-name").inner_text() == "Google" and page.evaluate("JSON.parse(localStorage.getItem('jx:settings') || localStorage.getItem('settings') || '{}').searchEngine") in ("google", None))
     s.locator(".engine-button").click(); s.locator(".engine-option[data-engine=duckduckgo]").click(); page.wait_for_timeout(200)
     s.locator(".tab-link", has_text="appearance").click()
+    check("starlight is first in the theme list", s.locator("select[aria-label=theme] option").first.get_attribute("value") == "starlight")
     for theme in ("nebula", "eclipse", "starlight", "aurora", "mono", "midnight"):
         s.locator("select[aria-label=theme]").select_option(theme); page.wait_for_timeout(200)
         shell_theme = page.evaluate("document.documentElement.dataset.theme")

@@ -696,10 +696,6 @@ body:not(.shell) > main {
     background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
-.engine-option[aria-selected="true"] {
-    color: var(--accent);
-}
-
 /* the settings version: logo, name and a caret in a normal field */
 .engine-picker.named .engine-button {
     justify-content: flex-start;
