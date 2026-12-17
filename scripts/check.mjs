@@ -7,7 +7,7 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const APP = join(ROOT, "app");
 const TOKENS = ["--bg", "--strip", "--chrome", "--field", "--surface", "--surface-2", "--surface-3", "--line", "--text", "--soft", "--muted", "--accent", "--on-accent", "--danger", "--star", "--title"];
 const THEMES = ["midnight", "nebula", "eclipse", "starlight", "aurora", "sunset", "ocean", "rose", "forest", "crimson", "mono", "amber"];
-const ROUTES = ["home", "games", "anime", "music", "chat", "extensions", "settings", "history", "notfound"]; // devtools is a docked panel, not a page
+const ROUTES = ["home", "games", "music", "chat", "extensions", "settings", "history", "notfound"]; // devtools is a docked panel, not a page
 
 const failures = [];
 const fail = (message) => failures.push(message);

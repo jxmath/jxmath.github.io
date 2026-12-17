@@ -44,8 +44,6 @@ export const ADS = {
         "settings-bottom": ["rectangle"],
         "history-top": ["leaderboard", "mobile"],
         "history-bottom": ["native"],
-        "watch-top": ["leaderboard", "mobile"],
-        "watch-bottom": ["rectangle"],
         "music-top": ["banner", "mobile"],
         "music-bottom": ["native"],
         "extensions-top": ["leaderboard", "mobile"],

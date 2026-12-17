@@ -10,6 +10,7 @@ import { confirmDialog, toast } from "../lib/ui.js";
 import { icon } from "../lib/icons.js";
 import { mockup, readTokens, setTokens } from "../lib/theme.js";
 import { createEnginePicker } from "../lib/engines.js";
+import { createDropdown } from "../lib/dropdown.js";
 import { openThemeEditor } from "./themeEditor.js";
 import { launchBlank, comboOf } from "../shell/cloak.js";
 
@@ -62,9 +63,7 @@ function appearance() {
         ];
     }
 
-    const picker = el("select", { className: "input select" });
-    picker.setAttribute("aria-label", "theme");
-    picker.addEventListener("change", () => settings.set("theme", picker.value));
+    const picker = createDropdown({ name: "theme", onChange: (id) => settings.set("theme", id) });
 
     const edit = button("edit", () => {
         const theme = themes().find((entry) => entry.id === settings.get("theme"));
@@ -116,8 +115,7 @@ function appearance() {
     function render() {
         const { theme, customThemes, themeEdits, hiddenThemes } = settings.all();
         const all = themes();
-        picker.replaceChildren(...all.map(({ id, name }) => new Option(name, id)));
-        picker.value = theme;
+        picker.set(all.map(({ id, name }) => ({ value: id, name })), theme);
         remove.hidden = all.length < 2;
         create.hidden = customThemes.length >= MAX_CUSTOM_THEMES;
         restore.hidden = !hiddenThemes.length && !Object.keys(themeEdits).length;
@@ -418,10 +416,8 @@ function proxySection() {
 function creditsSection() {
     const support = [
         { label: "oneko", note: "cat sprite", href: "https://github.com/adryd325/oneko.js" },
-        { label: "hagezi", note: "ad and adult-site blocklists", href: "https://github.com/hagezi/dns-blocklists" },
+        { label: "hagezi", note: "ad and adult site blocklists", href: "https://github.com/hagezi/dns-blocklists" },
         { label: "widgetbot", note: "chat embed", href: "https://widgetbot.io/" },
-        { label: "kitsu", note: "anime info", href: "https://kitsu.io/" },
-        { label: "anikoto", note: "anime recent", href: "https://anikotoapi.site/" },
         { label: "soundcloud", note: "music", href: "https://soundcloud.com/" },
         { label: "audius", note: "music backup", href: "https://audius.co/" },
         { label: "lrclib", note: "lyrics", href: "https://lrclib.net/" },

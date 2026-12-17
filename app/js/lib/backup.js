@@ -3,7 +3,7 @@
 // Only game hosts are copied, so a backup never carries site logins, and restoring one can't write anywhere else.
 import { read } from "./store.js";
 
-const SITE_KEYS = ["settings", "history", "extensions", "watchList", "musicLikes", "musicPlaylists", "musicSaved", "wispServers", "gameFavorites", "gameRecent", "gameCopies", "customCloak", "tabCloak"];
+const SITE_KEYS = ["settings", "history", "extensions", "musicLikes", "musicPlaylists", "musicSaved", "wispServers", "gameFavorites", "gameRecent", "gameCopies", "customCloak", "tabCloak"];
 const GAME_DOMAINS = ["selenite.cc", "truffled.lol", "wasm.rip", "gn-math.dev"];
 const LOGIN_HOSTS = /(^|\.)(discord|google|youtube|instagram|tiktok|spotify|twitch|microsoft|github|roblox)\.(com|tv)$/; // never restored, whatever a file says
 const ASSET_CACHES = /UnityCache|cache/i; // downloaded game files, not progress: large and fetched again anyway

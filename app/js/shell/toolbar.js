@@ -78,7 +78,6 @@ export function createToolbar(tabs, actions) {
         showMenu([
             { label: "home", icon: "home", run: () => actions.goTo("home") },
             { label: "games", icon: "gamepad", run: () => actions.goTo("games") },
-            { label: "anime", icon: "m-tv", run: () => actions.goTo("anime") },
             { label: "music", icon: "m-note", run: () => actions.goTo("music") },
             { label: "chat", icon: "chat", run: () => actions.goTo("chat") },
             { label: "extensions", icon: "puzzle", run: () => actions.goTo("extensions") },

@@ -54,8 +54,7 @@ with sync_playwright() as p:
     check("home tab has no favicon image", page.locator(".tab.active .tab-icon").evaluate("e => e.hidden"))
     check("site favicon is the purple C", "favicon.svg" in page.evaluate("document.querySelector('link[rel*=icon]').href"))
     check("address shows jxmath://home", page.input_value("#address") == "jxmath://home")
-    check("home has a circle for every page", home.locator(".dock button").evaluate_all("els => els.map(e => e.dataset.route)") == ["games", "anime", "music", "chat", "extensions", "settings"])
-    check("the watch page is called anime", home.locator(".dock button[data-route=anime]").get_attribute("data-tip") == "anime")
+    check("home has a circle for every page", home.locator(".dock button").evaluate_all("els => els.map(e => e.dataset.route)") == ["games", "music", "chat", "extensions", "settings"])
     check("home has no made with love quote", "made with love" not in home.locator("body").evaluate("() => document.documentElement.outerHTML") and "taz >3" not in page.evaluate("fetch('js/pages/home.js').then(r => r.text())"))
     bar = home.locator(".home-search").bounding_box()
     page.mouse.click(bar["x"] + 6, bar["y"] + bar["height"] / 2); page.wait_for_timeout(250)
@@ -74,8 +73,7 @@ with sync_playwright() as p:
     page.screenshot(path="/tmp/t_home.png")
 
     page.fill("#address", "jxmath://watch"); page.press("#address", "Enter"); page.wait_for_timeout(900)
-    check("the old watch address opens anime", page.input_value("#address") == "jxmath://anime" and page.locator(".tab.active .tab-title").inner_text() == "anime", page.input_value("#address"))
-    page.fill("#address", "jxmath://home"); page.press("#address", "Enter"); page.wait_for_timeout(900)
+    check("an old watch address lands on home", page.input_value("#address") == "jxmath://home", page.input_value("#address"))
     home = page.frame_locator(".pane.active iframe")
 
     # search light layers on every bar
@@ -258,6 +256,9 @@ with sync_playwright() as p:
     page.screenshot(path="/tmp/t_game.png")
 
     # settings + themes
+    def pick_theme(frame, value):
+        frame.locator(".dropdown[data-name=theme] .dropdown-button").click(); page.wait_for_timeout(120)
+        frame.locator(f".dropdown[data-name=theme] .dropdown-option[data-value={value}]").click(); page.wait_for_timeout(200)
     page.fill("#address", "jxmath://settings"); page.press("#address", "Enter"); page.wait_for_timeout(1000)
     s = page.frame_locator(".pane.active iframe")
     check("search engine shows the current choice", s.locator(".engine-button .engine-name").inner_text() == "DuckDuckGo")
@@ -265,12 +266,17 @@ with sync_playwright() as p:
     check("search engine can be changed from the dropdown", s.locator(".engine-button .engine-name").inner_text() == "Google" and page.evaluate("JSON.parse(localStorage.getItem('jx:settings') || localStorage.getItem('settings') || '{}').searchEngine") in ("google", None))
     s.locator(".engine-button").click(); s.locator(".engine-option[data-engine=duckduckgo]").click(); page.wait_for_timeout(200)
     s.locator(".tab-link", has_text="appearance").click()
-    check("starlight is first in the theme list", s.locator("select[aria-label=theme] option").first.get_attribute("value") == "starlight")
+    s.locator(".dropdown[data-name=theme] .dropdown-button").click(); page.wait_for_timeout(150)
+    field = s.locator(".dropdown[data-name=theme] .dropdown-button").bounding_box(); list_box = s.locator(".dropdown[data-name=theme] .dropdown-menu").bounding_box()
+    check("the theme list opens under its field", list_box["y"] >= field["y"] + field["height"], str((field, list_box)))
+    page.keyboard.press("Escape"); page.wait_for_timeout(150)
+    check("the theme list closes again", s.locator(".dropdown[data-name=theme] .dropdown-menu:visible").count() == 0)
+    check("starlight is first in the theme list", s.locator(".dropdown[data-name=theme] .dropdown-option").first.get_attribute("data-value") == "starlight")
     for theme in ("nebula", "eclipse", "starlight", "aurora", "mono", "midnight"):
-        s.locator("select[aria-label=theme]").select_option(theme); page.wait_for_timeout(200)
+        pick_theme(s, theme)
         shell_theme = page.evaluate("document.documentElement.dataset.theme")
         check(f"theme {theme} applies to shell", shell_theme == theme, shell_theme)
-    s.locator("select[aria-label=theme]").select_option("nebula"); page.wait_for_timeout(200)
+    pick_theme(s, "nebula")
     page.reload(); page.wait_for_timeout(800); page.evaluate(STUBS)
     check("theme persists after reload", page.evaluate("document.documentElement.dataset.theme") == "nebula")
     check("theme applies to pages", page.frame_locator(".pane.active iframe").locator("html").evaluate("e => e.dataset.theme") == "nebula")
@@ -338,7 +344,7 @@ with sync_playwright() as p:
     check("settings shows one section at a time", st.locator("section:not([hidden])").count() == 1)
     st.locator(".tab-link", has_text="tab identity").click(); page.wait_for_timeout(500)
     check("sidebar switches section", st.locator("section:not([hidden]) h2").text_content() == "tab identity")
-    check("12 themes offered", st.locator(".tab-link", has_text="appearance").click() is None and st.locator("select[aria-label=theme] option").count() == 12, str(st.locator("select[aria-label=theme] option").count()))
+    check("12 themes offered", st.locator(".tab-link", has_text="appearance").click() is None and st.locator(".dropdown[data-name=theme] .dropdown-option").count() == 12, str(st.locator(".dropdown[data-name=theme] .dropdown-option").count()))
     st.locator("#find").fill("panic key"); page.wait_for_timeout(200)
     check("finding a setting shows only matches", st.locator(".row:visible").count() == 1, str(st.locator(".row:visible").count()))
     st.locator("#find").fill("")
@@ -417,7 +423,7 @@ with sync_playwright() as p:
     ct.locator(".theme-row .btn", has_text="create theme").click(); page.wait_for_timeout(300)
     ct.locator("#theme-name").fill("Test Blue"); ct.locator("input[name=bg]").fill("#102030"); ct.locator("input[name=accent]").fill("#ffcc00")
     ct.locator(".modal .btn.primary").click(); page.wait_for_timeout(500)
-    check("custom theme appears and is selected", ct.locator("select[aria-label=theme] option[value^=custom]").count() == 1 and ct.locator("select[aria-label=theme]").input_value().startswith("custom:"))
+    check("custom theme appears and is selected", ct.locator(".dropdown[data-name=theme] .dropdown-option[data-value^=custom]").count() == 1 and ct.locator(".dropdown[data-name=theme] .dropdown-option[aria-selected=true]").get_attribute("data-value").startswith("custom:"))
     var = lambda name: page.evaluate(f"getComputedStyle(document.documentElement).getPropertyValue('{name}').trim()")
     check("custom theme colours the whole browser", var("--accent") == "#ffcc00" and var("--bg") == "#102030", f"{var('--accent')} {var('--bg')}")
     page.reload(); page.wait_for_timeout(900); page.evaluate(STUBS)
@@ -430,7 +436,7 @@ with sync_playwright() as p:
     check("custom theme can be edited", var("--accent") == "#00ffaa", var("--accent"))
     ct.locator(".theme-row .btn.danger").click(); page.wait_for_timeout(300)
     ct.locator(".modal .btn.primary").click(); page.wait_for_timeout(400)
-    check("deleting the active custom theme falls back to starlight", ct.locator("select[aria-label=theme] option[value^=custom]").count() == 0 and page.evaluate("document.documentElement.dataset.theme") == "starlight")
+    check("deleting the active custom theme falls back to starlight", ct.locator(".dropdown[data-name=theme] .dropdown-option[data-value^=custom]").count() == 0 and page.evaluate("document.documentElement.dataset.theme") == "starlight")
 
     # search suggestions: history/bookmark matches, then remote ones; keyboard + mouse
     page.fill("#address", "jxmath://home"); page.press("#address", "Enter"); page.wait_for_timeout(900)
